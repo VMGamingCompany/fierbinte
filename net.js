@@ -34,7 +34,7 @@
         const m = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, this.key, u.slice(12))));
         if (this.closed || typeof m.id !== 'string' || m.id === this.id) return;
         const k = m.id + m.k; if (!(m.q > (this.seen[k] || 0))) return; // același mesaj vine de pe mai multe servere
-        this.seen[k] = m.q; this.onMsg(m);
+        this.seen[k] = m.q; this.last = Date.now(); this.onMsg(m);
       } catch (e) { /* mesaj străin sau stricat */ }
     }
     async send(m) {
@@ -44,7 +44,8 @@
       const out = new Uint8Array(12 + body.length); out.set(iv); out.set(body, 12);
       for (const c of this.cs) if (c.connected) c.publish(this.topic, out, { qos: 0 });
     }
-    kick() { for (const c of this.cs) if (!c.connected && !c.reconnecting) c.reconnect(); }
+    // la revenirea în joc legătura poate fi moartă fără să știe: dacă n-a venit nimic de câteva secunde, o refacem
+    kick(hard) { for (const c of this.cs) { if (hard || !c.connected) { try { c.end(true, {}, () => { if (!this.closed) c.reconnect(); }); } catch (e) { } } } }
     close() { this.closed = true; setTimeout(() => this.cs.forEach(c => c.end(true)), 400); }
   }
 
@@ -57,8 +58,8 @@
       const { state: s, phase, pos, role } = this.ctx(), now = Date.now(), dt = (now - this.last) / 1000; this.last = now;
       if (!s) return;
       const br = role === 'h' ? 's' : 'h';
-      const m = { k: 'p', id: 'bot', n: 'Mașina fantomă', r: br, j: 1e15, t: now, a: 5, sv: s.rev, rd: s.round, z: true };
-      if (this.round !== s.start) { this.round = s.start; this.f = null; this.p = null; }
+      const m = { k: 'p', id: 'bot', n: 'Mașina fantomă', r: br, j: 1e15, t: now, a: 5, sv: s.rev, rd: s.round, z: true, v: 5 };
+      if (this.round !== s.start) { this.round = s.start; this.f = null; this.p = null; this.e = []; this.help = now; }
       if (s.start && s.zone) {
         const c = G.zoneCenter(s.zone), r = G.zoneRadius(s.zone);
         if (!this.p) { let i = 0; do this.p = G.move(c, r * (.35 + Math.random() * .5), Math.random() * 360); while (!G.inZone(this.p, s.zone) && ++i < 200); }
@@ -67,6 +68,14 @@
           else if (phase === 'seeking' && this.me && G.isPt(this.me.g)) {
             m.dd = { [this.me.id]: [Math.round(G.dist(this.p, this.me.g)), 5, window.hintFor(s, now, this.me.g, this.p)] };
             if (this.me.cl === 'bot' && !this.f) this.f = { at: now, by: this.me.n };
+          }
+          // răspunde la căutare și mai dă câte un indiciu, ca un jucător adevărat
+          if (phase === 'seeking' && !this.f) {
+            const ring = (k, r, ms) => this.e.push({ i: 'b' + now + k, k, c: G.move(this.p, Math.random() * r * .6, Math.random() * 360), r, u: now + ms });
+            this.e = this.e.filter(x => x.u > now);
+            if (this.me && this.me.sc && this.me.sc !== this.sc) { this.sc = this.me.sc; ring('r', 100, 10000); }
+            if (s.help && now - Math.max(this.help, s.hideEnd) > s.help * 60000) { this.help = now; ring('h', 150, 30000); }
+            if (this.e.length) m.e = this.e;
           }
           if (this.f) m.f = this.f;
         } else if (phase === 'seeking' && pos) {

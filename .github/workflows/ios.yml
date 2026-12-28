@@ -1,0 +1,27 @@
+name: Aplicația iPhone
+on:
+  push:
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construiește fierbinte.ipa (nesemnat)
+        run: |
+          set -e
+          A=Payload/Fierbinte.app; mkdir -p $A
+          xcrun -sdk iphoneos swiftc -O -parse-as-library -swift-version 5 -target arm64-apple-ios15.0 -o $A/Fierbinte ios/App.swift
+          cp ios/Info.plist $A/Info.plist; plutil -lint $A/Info.plist; plutil -convert binary1 $A/Info.plist
+          for s in "120 Icon60@2x" "180 Icon60@3x" "152 Icon76@2x~ipad"; do set -- $s; sips -z $1 $1 icons/512.png --out "$A/$2.png" >/dev/null; done
+          printf 'APPL????' > $A/PkgInfo
+          file $A/Fierbinte; ls -la $A
+          zip -qry fierbinte.ipa Payload
+      - name: Pune fișierul la descărcat
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release view iphone >/dev/null 2>&1 || gh release create iphone --title "Aplicația pentru iPhone" --notes "Fișier nesemnat: se instalează cu Sideloadly sau AltStore și un Apple ID."
+          gh release upload iphone fierbinte.ipa --clobber

@@ -1,4 +1,4 @@
-# Fierbinte 1.3
+# Fierbinte 1.4
 
 Site static: nu are nevoie de server, bază de date sau build.
 
@@ -12,6 +12,8 @@ Trebuie deschis prin https, altfel telefonul nu dă voie la GPS.
 - `config.js`: serverele de mesaje și harta
 - `game.js`: distanțe, filtru GPS, trepte, faze
 - `net.js`: legătura criptată dintre telefoane și mașina virtuală
+- `map.js`: harta care se rotește
+- `ios/`: aplicația pentru iPhone, construită de `.github/workflows/ios.yml`
 - `app.js`: ecranele și mersul jocului
 - `style.css`: aspectul (literă Overpass, licență OFL; iconițe Lucide, licență ISC)
 - `mapstyle.js`: culorile hărții, zi și noapte

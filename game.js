@@ -132,6 +132,10 @@
   const fmtD = d => d >= 1000 ? (d / 1000).toFixed(d < 9950 ? 1 : 0).replace('.', ',') + ' km' : Math.round(d / (d > 200 ? 10 : 5)) * (d > 200 ? 10 : 5) + ' m';
   const fmtT = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
 
-  const api = { dist, bearing, move, SECTORS, sector, GpsFilter, zoneRadius, zoneCenter, inZone, zoneArea, validZone, isPt, LEVELS, thresholds, level, heat, beepGap, Trend, claimRange, phase, newer, newCode, cleanCode, fmtD, fmtT };
+  // diferența cea mai scurtă între două direcții, -180..180
+  const turn = (a, b) => ((b - a + 540) % 360) - 180;
+  // ce arată un ascuns pe harta căutătorilor: h indiciu, r căutare, m s-a mutat, d momeală
+  const validEv = e => !!e && typeof e.i === 'string' && 'hrmd'.includes(e.k) && isPt(e.c) && num(e.u, 0, 1e15) && num(e.r, 0, 2000);
+  const api = { turn, validEv, dist, bearing, move, SECTORS, sector, GpsFilter, zoneRadius, zoneCenter, inZone, zoneArea, validZone, isPt, LEVELS, thresholds, level, heat, beepGap, Trend, claimRange, phase, newer, newCode, cleanCode, fmtD, fmtT };
   if (typeof module !== 'undefined') module.exports = api; else root.G = api;
 })(typeof self !== 'undefined' ? self : this);
