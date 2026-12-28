@@ -209,7 +209,7 @@ function back() {
   keepAwake(); try { ac && ac.resume(); } catch (e) { }
   if (!NATIVE && !sim.on) { stopGps(); }
   startGps(); if (goneAt) net.kick(away > 4000 && !NATIVE || Date.now() - (net.last || 0) > 10000 && peers.size > 0);
-  offN = -6; // primele citiri după pauză sunt slabe
+  grace = Date.now() + 10000; // primele citiri după pauză sunt slabe
   goneAt = 0; pulseSend(); render(); fixMaps();
 }
 let poll = 0, heading = null, prevPos = null, courseAt = 0;
@@ -232,6 +232,7 @@ function onFix(h) {
   const f = ph();
   if (ME.role === 'h' && f === 'seeking' && !ME.found) {
     if (!ME.lock) { ME.lock = gps.pos; save(); }
+    else if (Date.now() < grace) { offN = 0; if (G.dist(ME.lock, gps.pos) < 25) ME.lock = gps.pos; } // GPS-ul se liniștește după parcare
     else if (S.mv) {
       // regula de 5 m, plus eroarea GPS-ului de acum, altfel ar suna și la mașinile parcate
       offN = G.dist(ME.lock, gps.pos) > 5 + gps.acc ? offN + 1 : 0;
@@ -244,7 +245,7 @@ function onFix(h) {
   }
   drawMap();
 }
-let offN = 0;
+let offN = 0, grace = 0;
 // ---------- ajutoare: indiciu, momeală, căutare ----------
 // Cercul conține mereu mașina, dar nu e centrat pe ea.
 function addEv(k, rad, ms, at) { ME.ev.push({ i: ME.id + now(), k, c: (at || G.move(gps.pos, Math.random() * rad * .6, Math.random() * 360)).map(x => +x.toFixed(6)), r: rad, u: now() + ms }); pulseSend(); }
@@ -631,6 +632,7 @@ function lobby(f) {
 }
 function enter(f, old) {
   if (f === 'hiding') { const t = ME.role === 'h' ? 'Ascunde-te! Ai ' + mins(S.hide) + '.' : 'Rămâneți pe loc până se ascund ceilalți.'; say(t); tone(660, .15); tone(880, .25, .5, .2); }
+  if (f === 'seeking') grace = Date.now() + 10000;
   if (f === 'seeking' && old) { say(ME.role === 'h' ? 'Gata, nu te mai mișca. Vin după tine.' : 'Porniți! Căutarea a început.'); tone(880, .12); tone(880, .12, .5, .2); tone(1175, .4, .5, .4); buzz([200, 100, 400]); if (ME.role === 'h' && gps.pos && !ME.lock) { ME.lock = gps.pos; save(); } }
   if (f === 'done') { speechOff(); say('Joc terminat'); tone(784, .15); tone(988, .15, .5, .17); tone(1319, .45, .5, .34); drawnEnd = ''; pulseSend(); }
 }
