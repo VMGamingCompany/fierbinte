@@ -1,0 +1,28 @@
+# Fierbinte 1.3
+
+Site static: nu are nevoie de server, bază de date sau build.
+
+## Cum îl urci
+- **GitHub Pages:** fișierele stau în rădăcina repo-ului, iar în Settings, Pages alegi ramura `main`.
+- **Vercel:** https://vercel.com/drop primește direct arhiva zip. Pentru proiectul existent, pune fișierele în repo-ul lui.
+
+Trebuie deschis prin https, altfel telefonul nu dă voie la GPS.
+
+## Fișiere
+- `config.js`: serverele de mesaje și harta
+- `game.js`: distanțe, filtru GPS, trepte, faze
+- `net.js`: legătura criptată dintre telefoane și mașina virtuală
+- `app.js`: ecranele și mersul jocului
+- `style.css`: aspectul (literă Overpass, licență OFL; iconițe Lucide, licență ISC)
+- `mapstyle.js`: culorile hărții, zi și noapte
+
+Adaugă `?demo` la adresă pentru varianta cu GPS simulat.
+
+## De știut
+- Serverele de mesaje din `config.js` sunt publice și gratuite, fără garanție. Mesajele sunt criptate cu o cheie făcută din codul camerei, deci nu da codul altcuiva decât jucătorilor.
+- Pagina trebuie să rămână deschisă, cu ecranul aprins. Un site nu primește GPS în fundal.
+
+## Aplicația Android
+- `fierbinte.apk` stă lângă pagină; pe telefoanele Android apare butonul „Descarcă aplicația Android”.
+- Aplicația caută singură site-ul de la adresa din `config.js` (`site`). Dacă îl urci la altă adresă, schimb-o acolo și reconstruiește APK-ul.
+- Harta cu străzi vine de la OpenFreeMap (date OpenStreetMap). Dacă nu răspunde, jocul trece singur pe imaginile OpenStreetMap.
