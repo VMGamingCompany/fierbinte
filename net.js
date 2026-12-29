@@ -14,7 +14,7 @@
   }
 
   class Net {
-    constructor(id, onMsg, onStatus) { this.id = id; this.onMsg = onMsg; this.onStatus = onStatus; this.cs = []; this.seq = Date.now() * 10; this.seen = {}; this.up = 0; }
+    constructor(id, onMsg, onStatus) { this.id = id; this.onMsg = onMsg; this.onStatus = onStatus; this.cs = []; this.seq = Date.now() * 10; this.seen = {}; this.tags = new Set(); this.up = 0; }
     async open(code) {
       const [{ key, topic }] = await Promise.all([keys(code), loadJs('vendor/mqtt.min.js')]);
       if (this.closed) return;
@@ -31,6 +31,8 @@
     async _in(buf) {
       try {
         const u = new Uint8Array(buf); if (u.length < 30 || u.length > 20000) return;
+        // același mesaj vine de pe toate serverele: îl recunoaștem după început și nu-l mai decriptăm încă o dată
+        const tag = String.fromCharCode(...u.subarray(0, 12)); if (this.tags.has(tag)) return; this.tags.add(tag); if (this.tags.size > 400) this.tags.delete(this.tags.values().next().value);
         const m = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, this.key, u.slice(12))));
         if (this.closed || typeof m.id !== 'string' || m.id === this.id) return;
         const k = m.id + m.k; if (!(m.q > (this.seen[k] || 0))) return; // același mesaj vine de pe mai multe servere
@@ -58,7 +60,7 @@
       const { state: s, phase, pos, role } = this.ctx(), now = Date.now(), dt = (now - this.last) / 1000; this.last = now;
       if (!s) return;
       const br = role === 'h' ? 's' : 'h';
-      const m = { k: 'p', id: 'bot', n: 'Mașina fantomă', r: br, j: 1e15, t: now, a: 5, sv: s.rev, rd: s.round, z: true, v: 7 };
+      const m = { k: 'p', id: 'bot', n: 'Mașina fantomă', r: br, j: 1e15, t: now, a: 5, sv: s.rev, rd: s.round, z: true, v: 8 };
       if (this.round !== s.start) { this.round = s.start; this.f = null; this.p = null; this.e = []; this.help = now; }
       if (s.start && s.zone) {
         const c = G.zoneCenter(s.zone), r = G.zoneRadius(s.zone);
