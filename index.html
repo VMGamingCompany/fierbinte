@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/192.png">
 <link rel="apple-touch-icon" href="icons/192.png">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body data-screen="home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol><symbol id="i-go" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol><symbol id="i-qr" viewBox="0 0 24 24"><rect width="5" height="5" x="3" y="3" rx="1" /> <rect width="5" height="5" x="16" y="3" rx="1" /> <rect width="5" height="5" x="3" y="16" rx="1" /> <path d="M21 16h-3a2 2 0 0 0-2 2v3" /> <path d="M21 21v.01" /> <path d="M12 7v3a2 2 0 0 1-2 2H7" /> <path d="M3 12h.01" /> <path d="M12 3h.01" /> <path d="M12 16v.01" /> <path d="M16 12h1" /> <path d="M21 12v.01" /> <path d="M12 21v-1" /></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M12 2v13" /> <path d="m16 6-4-4-4 4" /> <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /></symbol><symbol id="i-set" viewBox="0 0 24 24"><path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" /></symbol><symbol id="i-loc" viewBox="0 0 24 24"><line x1="2" x2="5" y1="12" y2="12" /> <line x1="19" x2="22" y1="12" y2="12" /> <line x1="12" x2="12" y1="2" y2="5" /> <line x1="12" x2="12" y1="19" y2="22" /> <circle cx="12" cy="12" r="7" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-zone" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2" /> <path d="M17 3h2a2 2 0 0 1 2 2v2" /> <path d="M21 17v2a2 2 0 0 1-2 2h-2" /> <path d="M7 21H5a2 2 0 0 1-2-2v-2" /></symbol><symbol id="i-ok" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol></svg>
@@ -48,9 +48,10 @@
       <div class="row"><button id="share" class="btn grow"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>Trimite codul</button><button id="qrBtn" class="btn"><svg class="ic" aria-hidden="true"><use href="#i-qr"/></svg>Cod QR</button></div></section>
     <div class="seg" id="role"><button data-v="s">Caut</button><button data-v="h">Mă ascund</button></div>
     <section><h2 id="count">Mașini</h2><ul id="players" class="players"></ul><p id="gpsHelp" class="note" hidden></p></section>
+    <section id="board2" hidden><h2>Clasamentul serii</h2><ul id="board2L" class="players"></ul><button id="wipe" class="btn">Șterge punctele</button></section>
     <section><h2>Reguli</h2><div class="list" id="settings">
       <button id="zoneBtn" class="srow"><span>Zona de joc</span><b id="zoneTxt"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button>
-      <button id="hide" class="srow"><span>Ascundere</span><b id="v-hide"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="seek" class="srow"><span>Căutare</span><b id="v-seek"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="inf" class="srow"><span>Cine e găsit</span><b id="v-inf"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="diff" class="srow"><span>Radar</span><b id="v-diff"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="hint" class="srow"><span>Direcție automată</span><b id="v-hint"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="help" class="srow"><span>Indiciu dat de cel ascuns</span><b id="v-help"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="dec" class="srow"><span>Momeală</span><b id="v-dec"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="scan" class="srow"><span>Căutare pe hartă</span><b id="v-scan"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="see" class="srow"><span>Cel ascuns vede căutătorul</span><b id="v-see"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="mv" class="srow"><span>Cine se mișcă</span><b id="v-mv"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button>
+      <button id="hide" class="srow"><span>Ascundere</span><b id="v-hide"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="seek" class="srow"><span>Căutare</span><b id="v-seek"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="inf" class="srow"><span>Cine e găsit</span><b id="v-inf"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="diff" class="srow"><span>Radar</span><b id="v-diff"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="hint" class="srow"><span>Direcție automată</span><b id="v-hint"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="help" class="srow"><span>Indiciu dat de cel ascuns</span><b id="v-help"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="dec" class="srow"><span>Momeală</span><b id="v-dec"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="scan" class="srow"><span>Căutare pe hartă</span><b id="v-scan"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="see" class="srow"><span>Cel ascuns vede căutătorul</span><b id="v-see"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="pic" class="srow"><span>Poză ca indiciu</span><b id="v-pic"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="shr" class="srow"><span>Zona se micșorează</span><b id="v-shr"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="mv" class="srow"><span>Cine se mișcă</span><b id="v-mv"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button>
     </div></section>
   </div>
   <footer class="foot"><p id="why" role="status"></p><button id="start" class="btn sign">Pornește jocul</button><button id="take1" class="btn take" hidden>Preia rolul de gazdă</button></footer>
@@ -66,7 +67,7 @@
     <p id="hintTxt" role="status"></p>
   </section>
   <div id="chips"></div>
-  <div id="mapbox"><div id="map"></div><button id="compass" aria-label="Busolă. Atinge ca să oprești sau să pornești rotirea hărții"><svg id="rose" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="48"/><path id="wedge" d="M0 0L-18-43.5A47 47 0 0 1 18-43.5Z" style="display:none"/><path class="n" d="M0-30L8 0H-8Z"/><path class="s" d="M0 30L8 0H-8Z"/><g><text y="-32">N</text><text x="38" y="6">E</text><text y="45">S</text><text x="-38" y="6">V</text></g></svg></button><div class="mbtn"><button id="opts" class="iconb" aria-label="Sunet și aspect"><svg class="ic" aria-hidden="true"><use href="#i-set"/></svg></button><button id="zoneFit" class="iconb" aria-label="Arată toată zona"><svg class="ic" aria-hidden="true"><use href="#i-zone"/></svg></button><button id="center" class="iconb" aria-label="Centrează pe mașina mea"><svg class="ic" aria-hidden="true"><use href="#i-loc"/></svg></button></div><p id="simTip" hidden>GPS simulat: atinge harta și mașina merge acolo.</p></div>
+  <div id="mapbox"><div id="map"></div><button id="compass" aria-label="Busolă. Atinge ca să oprești sau să pornești rotirea hărții"><svg id="rose" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="48"/><path id="wedge" d="M0 0L-18-43.5A47 47 0 0 1 18-43.5Z" style="display:none"/><path class="n" d="M0-30L8 0H-8Z"/><path class="s" d="M0 30L8 0H-8Z"/><g><text y="-32">N</text><text x="38" y="6">E</text><text y="45">S</text><text x="-38" y="6">V</text></g></svg></button><div class="mbtn"><button id="opts" class="iconb" aria-label="Sunet și aspect"><svg class="ic" aria-hidden="true"><use href="#i-set"/></svg></button><button id="zoneFit" class="iconb" aria-label="Arată toată zona"><svg class="ic" aria-hidden="true"><use href="#i-zone"/></svg></button><button id="center" class="iconb" aria-label="Centrează pe mașina mea"><svg class="ic" aria-hidden="true"><use href="#i-loc"/></svg></button></div><button id="thumb" aria-label="Vezi poza primită" hidden><img id="thumbI" alt=""></button><p id="simTip" hidden>GPS simulat: atinge harta și mașina merge acolo.</p></div>
   <footer class="foot"><p id="warn" role="status"></p><button id="act2" class="btn" hidden></button><button id="act3" class="btn" hidden></button><button id="act" class="btn sign" hidden></button></footer>
 </main>
 
@@ -76,8 +77,10 @@
   <div class="wrap">
     <div><h1 id="winner"></h1><p id="winSub" class="lead"></p></div>
     <ul id="results" class="players"></ul>
+    <section><div id="endmap"></div>
+      <div id="replay" hidden><button id="rpGo" class="btn">Vezi reluarea</button><input id="rpAt" type="range" min="0" max="1000" aria-label="Momentul din rundă"><output id="rpT"></output></div></section>
+    <section id="board" hidden><h2>Clasamentul serii</h2><ul id="boardL" class="players"></ul><p class="note">1 punct pe minut ascuns, 10 dacă scapi, 10 pentru fiecare mașină găsită, 5 pentru o momeală reușită.</p></section>
     <section id="next"><h2>Cine caută în runda următoare?</h2><div id="picks" class="list"></div></section>
-    <div id="endmap"></div>
     <button id="copyRes" class="btn"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>Trimite rezultatul</button>
   </div>
   <footer class="foot"><p id="againTxt" role="status"></p><button id="tolobby" class="btn">Schimbă regulile</button><button id="again" class="btn sign">Runda următoare</button><button id="take2" class="btn take" hidden>Preia rolul de gazdă</button></footer>
@@ -99,6 +102,8 @@
 <dialog id="dlg"><p id="dlgT"></p><div class="row"><button id="dlgN" class="btn grow"></button><button id="dlgY" class="btn sign grow"></button></div></dialog>
 <dialog id="fdlg"><p id="fT"></p><ul id="flist" class="players"></ul><button id="fclose" class="btn">Închide</button></dialog>
 <dialog id="sheet"><p id="shT"></p><div id="shL" class="list"></div><p id="shN" class="note"></p><button id="shX" class="btn">Închide</button></dialog>
+<dialog id="pdlg"><p id="pT"></p><img id="pImg" alt="Poza trimisă de cel ascuns"><div class="row"><button id="pN" class="btn grow"></button><button id="pY" class="btn sign grow">Trimit poza</button></div></dialog>
+<input id="cam" type="file" accept="image/*" capture="environment" hidden>
 <dialog id="qdlg"><p>Scanează ca să intri</p><div id="qr" role="img" aria-label="Cod QR pentru intrarea în cameră"></div><button id="qX" class="btn">Închide</button></dialog>
 <dialog id="odlg"><p>Sunet și aspect</p><div class="list"><button id="snd" class="srow sw" role="switch"><span>Bipuri</span><em></em></button><button id="voc" class="srow sw" role="switch"><span>Voce</span><em></em></button><button id="dim" class="srow sw" role="switch"><span>Ecran de noapte</span><em></em></button><button id="size" class="srow sw" role="switch"><span>Radar mare, hartă mică</span><em></em></button></div><button id="hostRow" class="srow"><span>Gazda camerei</span><b id="hostName"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="oX" class="btn">Închide</button></dialog>
 <dialog id="tdlg"><form id="tform"><p id="tT"></p>
@@ -106,11 +111,11 @@
   <p id="tN" class="note"></p><div class="row"><button type="button" id="tc" class="btn grow">Renunță</button><button class="btn sign grow">Gata</button></div></form></dialog>
 <div id="toast" role="status"></div>
 
-<script src="config.js?v=9"></script>
-<script src="mapstyle.js?v=9"></script>
-<script src="game.js?v=9"></script>
-<script src="net.js?v=9"></script>
-<script src="map.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="config.js?v=10"></script>
+<script src="mapstyle.js?v=10"></script>
+<script src="game.js?v=10"></script>
+<script src="net.js?v=10"></script>
+<script src="map.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

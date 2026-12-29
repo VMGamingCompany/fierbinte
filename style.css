@@ -169,3 +169,8 @@ dialog>.btn{width:100%;margin-top:18px}dialog .note:not(:empty){margin:12px 0 0}
 .plate.big input::placeholder{color:#8b949b;font-weight:600}
 #endmap,#zmap{position:relative;overflow:hidden}
 body[data-screen=play] #toast{bottom:auto;top:calc(50% + 20px)}
+
+#thumb{position:absolute;right:12px;bottom:26px;z-index:2;width:84px;height:84px;padding:0;border:3px solid var(--bg);border-radius:5px;overflow:hidden;background:var(--bg);box-shadow:0 1px 4px #0006}#thumb img{display:block;width:100%;height:100%;object-fit:cover}
+#pImg{display:block;width:100%;max-height:60dvh;object-fit:contain;background:var(--alt)}#pdlg .row{margin-top:16px}
+#replay{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;margin-top:12px}#replay input{width:100%;height:44px;margin:0;accent-color:var(--sign)}#replay output{font-weight:700;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right}#rpGo{min-width:142px}
+#wipe{margin-top:12px}#board .note{margin-top:10px}.players .r b{font-weight:700}

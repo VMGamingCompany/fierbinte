@@ -27,7 +27,7 @@
     constructor(el, o = {}) {
       this.el = document.getElementById(el); this.o = o; this.d = {}; this.q = []; this.mk = {}; all.add(this);
       loadGL().then(ok => {
-        if (!ok) { this.el.innerHTML = '<p class="nomap">Harta nu merge pe acest telefon. Radarul funcționează normal.</p>'; return; }
+        if (!ok) { this.dead = true; this.q = []; this.el.innerHTML = '<p class="nomap">Harta nu merge pe acest telefon. Radarul funcționează normal.</p>'; return; }
         const m = this.m = new maplibregl.Map({ container: this.el, style: style(), center: ll(o.center || [48.77, 11.42]), zoom: o.zoom || 13, maxZoom: 18.5, maxPitch: 0, pitchWithRotate: false, dragRotate: !!o.rotate, touchPitch: false, fadeDuration: 0, attributionControl: false });
         m.addControl(new maplibregl.AttributionControl({ compact: false, customAttribution: mode === 'demo' ? CFG.attribution : undefined }));
         if (!o.rotate) m.touchZoomRotate.disableRotation();
@@ -43,12 +43,13 @@
         this.q.forEach(f => f(m)); this.q = [];
       });
     }
-    run(f) { this.m ? f(this.m) : this.q.push(f); }
+    run(f) { this.m ? f(this.m) : this.dead || this.q.push(f); }
     layers() {
       const m = this.m, blue = night ? '#7db8ff' : '#0a4fa3';
-      for (const k of ['zone', 'acc', 'trail', 'near', 'ring', 'dots']) if (!m.getSource(k)) m.addSource(k, { type: 'geojson', data: this.d[k] || EMPTY });
+      for (const k of ['zone', 'next', 'acc', 'trail', 'near', 'ring', 'dots']) if (!m.getSource(k)) m.addSource(k, { type: 'geojson', data: this.d[k] || EMPTY });
       const add = (id, source, type, paint, layout = {}) => m.getLayer(id) || m.addLayer({ id, source, type, paint, layout });
       add('zone-f', 'zone', 'fill', { 'fill-color': blue, 'fill-opacity': this.o.edit ? .15 : .05 }); add('zone-l', 'zone', 'line', { 'line-color': blue, 'line-width': 3 });
+      add('next-l', 'next', 'line', { 'line-color': blue, 'line-width': 2.5, 'line-dasharray': [2, 1.6] });
       add('trail-w', 'trail', 'line', { 'line-color': '#fff', 'line-width': 9 }, { 'line-cap': 'round', 'line-join': 'round' });
       add('trail-l', 'trail', 'line', { 'line-color': ['get', 'c'], 'line-width': 5.5 }, { 'line-cap': 'round', 'line-join': 'round' });
       add('near-f', 'near', 'fill', { 'fill-color': blue, 'fill-opacity': .18 }); add('near-l', 'near', 'line', { 'line-color': blue, 'line-width': 2, 'line-dasharray': [2, 1.5] });

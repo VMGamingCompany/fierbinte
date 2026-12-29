@@ -124,6 +124,25 @@
     if (h.length && h.every(i => foundIds.has(i))) return 'done';
     return now >= s.seekEnd ? 'done' : 'seeking';
   }
+// Spre final zona scade treptat către un punct ales la pornire, același pe toate telefoanele (s.q).
+  const SHRINK = 15 * 60000;
+  const shrinkFrom = s => Math.max(s.hideEnd, s.seekEnd - SHRINK), shrinkN = s => Math.max(1, Math.floor((s.seekEnd - shrinkFrom(s)) / 60000 + .01) - 1);
+  const shrinkStep = (s, t) => s && s.shr && s.q && isPt(s.q) && s.start && t >= shrinkFrom(s) ? Math.min(shrinkN(s), Math.floor((t - shrinkFrom(s)) / 60000)) : -1;
+  function zoneAt(s, t) {
+    const z = s.zone, k = z ? shrinkStep(s, t) : -1; if (k <= 0) return z;
+    const min = Math.min(1, Math.max(.25, 200 / zoneRadius(z))), f = 1 - (1 - min) * k / shrinkN(s), m = p => [s.q[0] + (p[0] - s.q[0]) * f, s.q[1] + (p[1] - s.q[1]) * f];
+    return z.c ? { c: m(z.c), r: z.r * f } : { p: z.p.map(m) };
+  }
+  function pickInside(z) { const c = zoneCenter(z), r = zoneRadius(z); for (let i = 0; i < 60; i++) { const p = move(c, r * .55 * Math.sqrt(Math.random()), Math.random() * 360); if (inZone(p, z)) return p.map(x => +x.toFixed(6)); } return z.c || z.p[0]; }
+  // Puncte: 1 pe minut ascuns, 10 dacă scapă, 10 pentru fiecare mașină găsită, 5 pentru o momeală reușită.
+  function score(s, end, bait) {
+    const g = {}; for (const id in s.roster) g[id] = 0;
+    for (const id in s.roster) if (s.roster[id].r === 'h') {
+      const f = (s.fnd || {})[id]; g[id] += Math.max(0, Math.floor(((f ? f.at : end) - s.hideEnd) / 60000)) + (f ? 0 : 10) + 5 * ((bait || {})[id] || 0);
+      if (f && f.bi && f.bi !== id) g[f.bi] = (g[f.bi] || 0) + 10;
+    }
+    return g;
+  }
   const newer = (a, b) => !b || a.rev > b.rev || (a.rev === b.rev && a.by > b.by);
 
   const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -135,7 +154,7 @@
   // diferența cea mai scurtă între două direcții, -180..180
   const turn = (a, b) => ((b - a + 540) % 360) - 180;
   // ce arată un ascuns pe harta căutătorilor: h indiciu, r căutare, m s-a mutat, d momeală
-  const validEv = e => !!e && typeof e.i === 'string' && 'hrmd'.includes(e.k) && isPt(e.c) && num(e.u, 0, 1e15) && num(e.r, 0, 2000);
-  const api = { turn, validEv, dist, bearing, move, SECTORS, sector, GpsFilter, zoneRadius, zoneCenter, inZone, zoneArea, validZone, isPt, LEVELS, thresholds, level, heat, beepGap, Trend, claimRange, phase, newer, newCode, cleanCode, fmtD, fmtT };
+  const validEv = e => !!e && typeof e.i === 'string' && 'hrmdo'.includes(e.k) && isPt(e.c) && num(e.u, 0, 1e15) && num(e.r, 0, 2000);
+  const api = { shrinkStep, zoneAt, pickInside, score, turn, validEv, dist, bearing, move, SECTORS, sector, GpsFilter, zoneRadius, zoneCenter, inZone, zoneArea, validZone, isPt, LEVELS, thresholds, level, heat, beepGap, Trend, claimRange, phase, newer, newCode, cleanCode, fmtD, fmtT };
   if (typeof module !== 'undefined') module.exports = api; else root.G = api;
 })(typeof self !== 'undefined' ? self : this);

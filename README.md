@@ -1,4 +1,4 @@
-# Fierbinte 1.5.1
+# Fierbinte 1.6
 
 Site static: nu are nevoie de server, bază de date sau build.
 

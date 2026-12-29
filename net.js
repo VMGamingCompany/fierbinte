@@ -35,7 +35,7 @@
         const tag = String.fromCharCode(...u.subarray(0, 12)); if (this.tags.has(tag)) return; this.tags.add(tag); if (this.tags.size > 400) this.tags.delete(this.tags.values().next().value);
         const m = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, this.key, u.slice(12))));
         if (this.closed || typeof m.id !== 'string' || m.id === this.id) return;
-        const k = m.id + m.k; if (!(m.q > (this.seen[k] || 0))) return; // același mesaj vine de pe mai multe servere
+        const k = m.id + m.k; if (m.k !== 'f' && !(m.q > (this.seen[k] || 0))) return; // același mesaj vine de pe mai multe servere
         this.seen[k] = m.q; this.last = Date.now(); this.onMsg(m);
       } catch (e) { /* mesaj străin sau stricat */ }
     }
@@ -60,12 +60,13 @@
       const { state: s, phase, pos, role } = this.ctx(), now = Date.now(), dt = (now - this.last) / 1000; this.last = now;
       if (!s) return;
       const br = role === 'h' ? 's' : 'h';
-      const m = { k: 'p', id: 'bot', n: 'Mașina fantomă', r: br, j: 1e15, t: now, a: 5, sv: s.rev, rd: s.round, z: true, v: 8 };
-      if (this.round !== s.start) { this.round = s.start; this.f = null; this.p = null; this.e = []; this.help = now; }
+      const m = { k: 'p', id: 'bot', n: 'Mașina fantomă', r: br, j: 1e15, t: now, a: 5, sv: s.rev, rd: s.round, z: true, v: 9 };
+      if (this.round !== s.start) { this.round = s.start; this.f = null; this.p = null; this.e = []; this.help = now; this.tr = []; }
       if (s.start && s.zone) {
         const c = G.zoneCenter(s.zone), r = G.zoneRadius(s.zone);
         if (!this.p) { let i = 0; do this.p = G.move(c, r * (.35 + Math.random() * .5), Math.random() * 360); while (!G.inZone(this.p, s.zone) && ++i < 200); }
         if (br === 'h') {
+          if (phase === 'seeking' && !this.f && !G.inZone(this.p, G.zoneAt(s, now + 60000))) this.p = G.move(this.p, 10 * dt, G.bearing(this.p, s.q)); // fuge de marginea zonei
           if (phase === 'done') m.g = this.p;
           else if (phase === 'seeking' && this.me && G.isPt(this.me.g)) {
             m.dd = { [this.me.id]: [Math.round(G.dist(this.p, this.me.g)), 5, window.hintFor(s, now, this.me.g, this.p)] };
@@ -85,10 +86,11 @@
           const d = G.dist(this.p, pos);
           if (!this.b || Math.random() < .12) this.b = G.bearing(this.p, pos) + (Math.random() - .5) * 190;
           if (d > 30) this.p = G.move(this.p, Math.min(13 * dt, d), this.b);
-          m.g = this.p; if (d < 45) m.cl = this.me && this.me.id;
+          this.tr.push(this.p, now); m.g = this.p; if (d < 45) m.cl = this.me && this.me.id;
         }
       }
       this.onMsg(m);
+      if (br === 's' && phase === 'done' && this.tr && this.tr.length > 4) { const c = []; let a = [0, 0, 0]; const st = Math.max(1, Math.ceil(this.tr.length / 1600)) * 2; for (let i = 0; i < this.tr.length; i += st) { const b = [Math.round(this.tr[i][0] * 1e5), Math.round(this.tr[i][1] * 1e5), Math.round((this.tr[i + 1] - s.hideEnd) / 1000)]; c.push(b[0] - a[0], b[1] - a[1], b[2] - a[2]); a = b; } this.tr = null; this.onMsg({ k: 't', id: 'bot', rd: s.round, c }); }
     }
     kick() {} close() { clearInterval(this.iv); }
   }

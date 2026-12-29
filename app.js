@@ -30,7 +30,7 @@ document.body.classList.toggle('demo', DEMO);
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('fb2.' + k)); } catch (e) { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem('fb2.' + k) : localStorage.setItem('fb2.' + k, JSON.stringify(v)); } catch (e) { } } };
 
 // ---------- starea ----------
-const ME = { id: store.get('id') || Math.random().toString(36).slice(2, 12), name: store.get('name') || '', role: 's', joined: 0, found: null, lock: null, asg: null, ev: [], cd: {}, scan: 0 };
+const ME = { id: store.get('id') || Math.random().toString(36).slice(2, 12), name: store.get('name') || '', role: 's', joined: 0, found: null, lock: null, asg: null, ev: [], cd: {}, scan: 0, bait: 0 };
 store.set('id', ME.id);
 let S = null;            // starea camerei, aceeași pe toate telefoanele
 let net = null, solo = false, code = '', offset = 0, offs = [];
@@ -61,8 +61,10 @@ function setState(patch) { // doar gazda (sau cine preia rolul ei) schimbă star
 }
 function save() {
   if (!S || solo) return; saveT = Date.now();
-  store.set('room', { code, S, role: ME.role, found: ME.found, joined: ME.joined, lock: ME.lock, asg: ME.asg, cd: ME.cd, scan: ME.scan, at: saveT, peers: [...peers.values()].map(p => ({ id: p.id, n: p.n, r: p.r, j: p.j })) });
+  store.set('room', { code, S, role: ME.role, found: ME.found, joined: ME.joined, lock: ME.lock, asg: ME.asg, cd: ME.cd, scan: ME.scan, bait: ME.bait, at: saveT, peers: [...peers.values()].map(p => ({ id: p.id, n: p.n, r: p.r, j: p.j })) });
+  if (trail.length && saveT - trailT > 15000) { trailT = saveT; store.set('trail', { k: S.start, t: trail }); }
 }
+let trailT = 0;
 let saveT = 0;
 
 function validState(s) {
@@ -81,37 +83,40 @@ function onMsg(m) {
       for (const i in S.out || {}) { const p = peers.get(i); if (p && p.j < S.out[i]) peers.delete(i); }
       if (old && old.host !== S.host) toast(isHost() ? 'Acum ești tu gazda.' : ((peers.get(S.host) || {}).n || 'Altcineva') + ' e gazda acum.');
       applyRoles(!old);
-      const fn = S.start && !S.ended && (S.fnd || {})[ME.id]; if (fn && ME.role === 'h' && !ME.found && old) setFound(fn.by, fn.at); // l-au găsit cât era în așteptare
+      const fn = S.start && !S.ended && (S.fnd || {})[ME.id]; if (fn && ME.role === 'h' && !ME.found && old) setFound(fn.by, fn.at, fn.bi); // l-au găsit cât era în așteptare
       if (!old) toast('Ai intrat în cameră.');
       save(); soon();
     }
     return;
   }
+  if (m.k === 't') return onTrack(m);
+  if (m.k === 'f') return onPic(m);
   if (m.k !== 'p') return;
   if (m.x) { const p = peers.get(m.id); peers.delete(m.id); if (p) toast(p.n + ' a ieșit.'); if (S && S.host === m.id && !m.w) heir(); dropOut(m.id); soon(); return; }
   const isNew = !peers.has(m.id), before = peers.get(m.id);
   if (peers.size > 30 && isNew || S && S.out && S.out[m.id] > (+m.j || 0)) return;
-  const p = { id: m.id, n: String(m.n || 'Mașină').slice(0, 18), r: m.r === 'h' ? 'h' : 's', j: +m.j || 0, a: Number.isFinite(m.a) ? m.a : null, g: G.isPt(m.g) ? m.g : null, w: m.w ? 1 : 0, v: +m.v || 0, h: Number.isFinite(m.h) ? m.h : 0, sc: +m.sc || 0, e: Array.isArray(m.e) ? m.e.slice(0, 6).filter(G.validEv) : [], cl: m.cl, sv: m.sv, rd: m.rd, dd: null, f: null, at };
+  const p = { id: m.id, n: String(m.n || 'Mașină').slice(0, 18), r: m.r === 'h' ? 'h' : 's', j: +m.j || 0, a: Number.isFinite(m.a) ? m.a : null, g: G.isPt(m.g) ? m.g : null, w: m.w ? 1 : 0, v: +m.v || 0, h: Number.isFinite(m.h) ? m.h : 0, sc: +m.sc || 0, e: Array.isArray(m.e) ? m.e.slice(0, 6).filter(G.validEv) : [], cl: m.cl, b: Math.min(20, Math.max(0, m.b | 0)), sv: m.sv, rd: m.rd, dd: null, f: null, at };
   const d = m.dd && m.dd[ME.id]; if (Array.isArray(d) && Number.isFinite(d[0]) && d[0] >= 0) p.dd = d;
-  if (m.f && Number.isFinite(m.f.at)) p.f = { at: m.f.at, by: String(m.f.by || '').slice(0, 18) };
+  if (m.f && Number.isFinite(m.f.at)) p.f = { at: m.f.at, by: String(m.f.by || '').slice(0, 18), bi: String(m.f.bi || '').slice(0, 16) };
   peers.set(m.id, p);
   // toate telefoanele merg după ceasul gazdei
   if (S && m.id === S.host && Number.isFinite(m.t) && !solo) { offs.push(m.t - at); if (offs.length > 12) offs.shift(); offset = Math.max(...offs); }
   if (isNew && S && net) { pulseSend(); if (!solo) toast(p.n + ' a intrat.'); }
+  if (S && !solo && (isNew || before.w && !p.w)) setTimeout(resend, 1500); // cine revine primește traseul și poza
   if (before && S && !solo && before.w !== p.w) toast(p.n + (p.w ? ' e în așteptare.' : ' s-a întors.'));
   if (S && isHost() && p.f && p.rd === S.round && S.start && !(S.fnd || {})[p.id]) setState({ fnd: { ...S.fnd, [p.id]: p.f } }); // reținem cine a fost găsit, chiar dacă telefonul lui dispare
   // cine are starea veche o primește pe cea nouă
   if (S && !solo && (m.sv || 0) < S.rev && (isHost() || Math.random() < .3)) net.send({ k: 's', s: S, t: now() });
   if (p.f && !(before && before.f) && S && p.rd === S.round && ph() !== 'lobby') { toast(p.n + ' a fost găsit de ' + p.f.by + (S.inf ? '. Acum caută și el.' : '.')); say(p.n + ' a fost găsit' + (S.inf ? ' și caută și el' : '')); buzz([200, 80, 200]); }
   if (p.r === 'h' && p.rd === S?.round) p.e.forEach(e => newEv(e, p));
-  if (p.cl && p.cl !== ME.id && isHost() && ph() === 'seeking' && hunts(p)) awayFound(p.cl, p.n);
+  if (p.cl && p.cl !== ME.id && isHost() && ph() === 'seeking' && hunts(p)) awayFound(p.cl, p.n, p.id);
   if (p.sc && ME.role === 'h' && !ME.found && ph() === 'seeking') answerScan(p);
   if (p.g && ME.role === 'h' && ph() === 'seeking') dirty = true;
   if (m.no === ME.id && claim && claim.id === p.id) { claim = null; toast(p.n + ' spune că nu l-ai găsit încă.'); }
   if (p.dd) onDist(p);
   if (p.cl === ME.id && ME.role === 'h' && !ME.found && ph() === 'seeking' && Date.now() > (declined[m.id] || 0)) {
     // lângă noi: se confirmă singur; departe: întrebăm
-    if (p.g && gps.pos && G.dist(gps.pos, p.g) <= G.claimRange(gps.acc, p.a)) setFound(p.n); else if (!$('dlg').open) askFound(p);
+    if (p.g && gps.pos && G.dist(gps.pos, p.g) <= G.claimRange(gps.acc, p.a)) setFound(p.n, 0, p.id); else if (!$('dlg').open) askFound(p);
   }
   soon();
 }
@@ -122,16 +127,17 @@ let dirty = false, lastSend = 0, bg = false; // bg: aplicația Android merge în
 // Poziția celui ascuns NU pleacă de pe telefonul lui cât timp e căutat. El primește poziția căutătorilor,
 // calculează distanța și trimite înapoi doar metrii.
 function pulseSend(quit) {
-  if (!net || !S && !quit) { if (net) net.send({ k: 'p', n: ME.name, r: ME.role, j: ME.joined, t: now(), sv: 0, v: 8 }); return; }
-  const f = ph(), m = { k: 'p', v: 8, n: ME.name, r: ME.role, j: ME.joined, t: now(), sv: S.rev, rd: S.round, a: gps.acc && fresh() ? Math.round(gps.acc) : null };
+  if (!net || !S && !quit) { if (net) net.send({ k: 'p', n: ME.name, r: ME.role, j: ME.joined, t: now(), sv: 0, v: 9 }); return; }
+  const f = ph(), m = { k: 'p', v: 9, n: ME.name, r: ME.role, j: ME.joined, t: now(), sv: S.rev, rd: S.round, a: gps.acc && fresh() ? Math.round(gps.acc) : null };
   if (quit) m.x = 1;
   if (document.visibilityState === 'hidden') m.w = 1;
-  if (gps.pos && S.zone) m.z = G.inZone(gps.pos, S.zone);
+  if (gps.pos && S.zone) m.z = G.inZone(gps.pos, zoneNow());
   if (hunting() && f === 'seeking' && gps.pos && fresh()) { m.g = gps.pos.map(x => +x.toFixed(6)); if (heading != null) m.h = Math.round(heading); if (now() - ME.scan < 12000) m.sc = ME.scan; }
   if (claim && claim.until > Date.now()) m.cl = claim.id;
   if (denied && denied.until > Date.now()) m.no = denied.id;
   if (ME.role === 'h') {
     if (ME.found) m.f = ME.found;
+    if (ME.bait) m.b = ME.bait;
     if (f === 'seeking') { ME.ev = ME.ev.filter(e => e.u > now()); if (ME.ev.length) m.e = ME.ev; }
     if (f === 'done' && gps.pos) m.g = (ME.lock || gps.pos).map(x => +x.toFixed(6)); // la final arătăm unde am fost
     if (f === 'seeking' && gps.pos && !ME.found) {
@@ -254,6 +260,7 @@ function onFix(h) {
   if (ME.role === 'h' && f === 'seeking' && !ME.found) {
     if (!ME.lock) { ME.lock = gps.pos; save(); }
     else if (Date.now() < grace) { offN = 0; if (G.dist(ME.lock, gps.pos) < 25) ME.lock = gps.pos; } // GPS-ul se liniștește după parcare
+    else if (moving) offN = 0; // se mută pentru că îl prinde marginea zonei
     else if (S.mv) {
       // regula de 5 m, plus eroarea GPS-ului de acum, altfel ar suna și la mașinile parcate
       offN = G.dist(ME.lock, gps.pos) > 5 + gps.acc ? offN + 1 : 0;
@@ -262,7 +269,7 @@ function onFix(h) {
   }
   if (hunting() && f === 'seeking') {
     const l = trail[trail.length - 1], c = current();
-    if (!l || G.dist(l.p, gps.pos) > 12) { trail.push({ p: gps.pos, l: c ? radar[c].l : null }); if (trail.length > 1500) trail.splice(0, 300); }
+    if (!l || G.dist(l.p, gps.pos) > 12) { trail.push({ p: gps.pos.map(x => +x.toFixed(6)), l: c ? radar[c].l : null, t: now() }); if (trail.length > 1500) trail = trail.filter((x, i) => i > 900 || i % 2 === 0); }
   }
   drawMap();
 }
@@ -287,13 +294,84 @@ let scans = {}, seen = new Set(), focus = null, placing = false;
 function newEv(e, p) {
   if (seen.has(e.i) || e.u <= now()) return; seen.add(e.i);
   if (!hunting() || ph() !== 'seeking') return;
-  const t = { h: p.n + ' a dat un indiciu.', m: p.n + ' s-a mișcat.', r: 'Zona celor ascunși e pe hartă.', d: 'O mașină a apărut pe hartă.' }[e.k];
+  const t = { h: p.n + ' a dat un indiciu.', m: p.n + ' s-a mișcat.', o: p.n + ' e în afara zonei.', r: 'Zona celor ascunși e pe hartă.', d: 'O mașină a apărut pe hartă.' }[e.k];
   toast(t); if (!(e.k === 'r' && focus && focus.k === 'r')) say(t); tone(1320, .1); tone(990, .16, .5, .13); buzz([100, 60, 100]);
   focus = { c: e.c, r: e.r || 60, k: e.k, until: Date.now() + 7000 };
 }
 const evs = () => { const o = []; if (!S) return o; const t = now(); for (const p of peers.values()) if (p.r === 'h' && p.rd === S.round && !live(p)) for (const e of p.e) if (e.u > t) o.push(e); if (ME.role === 'h' && !ME.found) for (const e of ME.ev) if (e.u > t) o.push(e); return o; };
 const waitTxt = ms => 'Mai ai de așteptat ' + G.fmtT(ms) + '.';
-function giveHint() { const l = cdLeft('help', S.help); if (l) return toast(waitTxt(l)); if (!gps.pos) return toast('Aștept GPS-ul.'); ask('Le arăți căutătorilor zona ta 30 de secunde?', 'Da, dau indiciu', 'Nu', () => { if (cdLeft('help', S.help)) return; ME.cd.help = now(); const z = hintZone(); addEv('h', z.r, 30000, z.c); toast('Căutătorii văd un cerc de ' + z.r + ' m. Ești undeva în el, nu în centru.'); save(); render(); }); }
+const mayHint = () => { const l = cdLeft('help', S.help); if (l) toast(waitTxt(l)); else if (!gps.pos) toast('Aștept GPS-ul.'); else if (ph() === 'seeking' && ME.role === 'h' && !ME.found) return true; return false; };
+function zoneHint() { if (!mayHint()) return; ME.cd.help = now(); const z = hintZone(); addEv('h', z.r, 30000, z.c); toast('Căutătorii văd un cerc de ' + z.r + ' m. Ești undeva în el, nu în centru.'); save(); render(); }
+function giveHint() {
+  if (!mayHint()) return;
+  if (!S.pic) return ask('Le arăți căutătorilor zona ta 30 de secunde?', 'Da, dau indiciu', 'Nu', zoneHint);
+  sheet('Ce indiciu dai?', [['Arată zona pe hartă, 30 de secunde', zoneHint], ['Fă o poză din mașină', takePic]]); $('shN').textContent = 'Alegi unul. Următorul indiciu îl poți da peste ' + mins(S.help) + '.';
+}
+// ---------- poza-indiciu ----------
+// Poza se micșorează pe telefon (dispar și datele ascunse din ea, ca locul), apoi pleacă criptată, în bucăți.
+const pics = new Map(), parts = {}, PART = 12000;
+let picAsk = null;
+function takePic() { if (APP && APP.photo) return APP.photo(); $('cam').value = ''; $('cam').click(); }
+window.fbPhoto = src => usePic(src); window.fbNoCam = () => toast('Camera nu a trimis poza. Mai încearcă.');
+$('cam').onchange = e => { const f = e.target.files[0]; if (f) usePic(URL.createObjectURL(f)); };
+function usePic(src) {
+  const im = new Image(); im.onerror = () => toast('Nu pot citi poza. Mai încearcă.');
+  im.onload = () => {
+    let w = 720, q = .6, d = ''; const c = document.createElement('canvas');
+    for (let i = 0; i < 6; i++) { const k = Math.min(1, w / Math.max(im.width, im.height)); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); d = c.toDataURL('image/jpeg', q); if (d.length < 110000) break; w *= .82; q -= .05; }
+    if (src.startsWith('blob:')) URL.revokeObjectURL(src);
+    showPic(d, 'Trimiți poza asta căutătorilor?', () => { if (!mayHint()) return; ME.cd.help = now(); ME.pic = { i: ME.id + now(), d: d.split(',')[1] }; sendPic(); setTimeout(sendPic, 6000); toast('Poza a plecat la căutători.'); save(); render(); });
+  };
+  im.src = src;
+}
+function showPic(src, title, send) { $('pT').textContent = title; $('pImg').src = src; picAsk = send || null; $('pY').hidden = !send; $('pN').textContent = send ? 'Renunță' : 'Închide'; if (!$('pdlg').open) $('pdlg').showModal(); }
+$('pN').onclick = () => $('pdlg').close(); $('pY').onclick = () => { $('pdlg').close(); picAsk && picAsk(); };
+function sendPic() { const p = ME.pic; if (!p || !net || !S || solo || ME.found || ph() !== 'seeking') return; const of = Math.ceil(p.d.length / PART); for (let n = 0; n < of; n++) net.send({ k: 'f', i: p.i, rd: S.round, n, of, d: p.d.slice(n * PART, (n + 1) * PART) }); }
+function onPic(m) {
+  if (!S || m.rd !== S.round || typeof m.i !== 'string' || typeof m.d !== 'string' || m.d.length > PART || !/^[A-Za-z0-9+/=]+$/.test(m.d) || !(m.of > 0 && m.of <= 12) || !Number.isInteger(m.n) || m.n < 0 || m.n >= m.of) return;
+  if ((pics.get(m.id) || {}).i === m.i) return;
+  let q = parts[m.id]; if (!q || q.i !== m.i) q = parts[m.id] = { i: m.i, a: [] }; q.a[m.n] = m.d;
+  if (Array.from({ length: m.of }, (_, n) => q.a[n]).some(x => !x)) return;
+  delete parts[m.id]; pics.set(m.id, { i: m.i, d: 'data:image/jpeg;base64,' + q.a.join(''), at: Date.now() });
+  if (hunting() && ph() === 'seeking') { const n = (S.roster[m.id] || {}).n || 'Cineva'; toast(n + ' a trimis o poză. O găsești pe hartă.'); say(n + ' a trimis o poză.'); tone(1320, .1); tone(990, .16, .5, .13); buzz([100, 60, 100]); }
+  soon();
+}
+const lastPic = () => { const fd = foundIds(); let b = null; for (const [id, p] of pics) if (!fd.has(id) && (!b || p.at > b.at)) b = { id, ...p }; return b; };
+const openPic = id => { const p = pics.get(id); if (p) showPic(p.d, 'Poza de la ' + ((S.roster[id] || {}).n || '?')); };
+$('thumb').onclick = () => { const p = lastPic(); if (p) openPic(p.id); };
+// ---------- zona care se micșorează ----------
+const zoneNow = (t = 0) => S && S.zone ? G.zoneAt(S, now() + t) : null;
+let moving = false, outAt = 0, outShown = 0, still = null, shk = null, guard = '';
+function shrinkNews() {
+  const k = G.shrinkStep(S, now()); if (k === shk) return; const first = shk === null || shk < 0; shk = k; if (k < 0) return;
+  if (first && k === 0) { toast('Zona se micșorează în fiecare minut. Cercul punctat arată unde ajunge.'); say('Zona începe să se micșoreze.'); } else toast('Zona s-a micșorat.');
+  tone(520, .12); tone(390, .2, .5, .14);
+}
+function zoneGuard() { // pentru cel ascuns: când îl prinde marginea are voie să se mute, dar dacă rămâne afară i se vede locul
+  if (!gps.pos || G.shrinkStep(S, now()) < 0) return '';
+  const t = now(), out = !G.inZone(gps.pos, zoneNow()), soon1 = !G.inZone(gps.pos, zoneNow(60000)); let w = '', g = '';
+  if (out || soon1) { moving = true; still = null; }
+  if (out) {
+    outAt = outAt || t; const left = 60000 - (t - outAt); g = 'out';
+    if (left > 0) w = 'Ești în afara zonei. Ai ' + Math.ceil(left / 1000) + ' s să intri.';
+    else { w = 'Ești în afara zonei. Căutătorii îți văd locul din minut în minut.'; if (t - outShown > 60000 && fresh()) { outShown = t; addEv('o', 120, 15000); toast('Căutătorii îți văd zona 15 secunde.'); } }
+  } else {
+    outAt = 0;
+    if (soon1) { g = 'soon'; w = 'Într-un minut rămâi în afara zonei. Te poți muta în cercul punctat.'; }
+    else if (moving) {
+      g = 'park'; w = 'Ești în zonă. Parchează.';
+      if (!still || G.dist(still.p, gps.pos) > 15) still = { p: gps.pos, t }; else if (t - still.t > 15000) { moving = false; still = null; ME.lock = gps.pos; offN = 0; w = g = ''; toast('Gata, ești ascuns din nou.'); save(); }
+    }
+  }
+  if (g !== guard) { guard = g; if (g === 'out') { say('Ești în afara zonei. Ai un minut să intri.'); buzz([200, 80, 200]); } if (g === 'soon') { say('Zona se apropie de tine. Te poți muta.'); buzz([200, 80, 200]); } }
+  return w;
+}
+// momeala reușită: un căutător care era departe ajunge la ea în două minute
+let bait = null;
+function checkBait() {
+  if (!bait) return; if (now() - bait.at > 120000) { bait = null; return; }
+  for (const p of peers.values()) if (hunts(p) && p.g && alive(p) && bait.far.has(p.id) && G.dist(p.g, bait.p) < 40) { bait = null; ME.bait++; toast(p.n + ' a venit la momeală. Ai 5 puncte.'); save(); pulseSend(); return; }
+}
 function decoy() {
   if (placing) { placing = false; return render(); }
   const l = cdLeft('dec', S.help); if (l) return toast(waitTxt(l)); if (!gps.pos) return toast('Aștept GPS-ul.');
@@ -301,7 +379,7 @@ function decoy() {
 }
 function placeDecoy(p) {
   placing = false; const d = G.dist(gps.pos, p); if (d > S.dec) p = G.move(gps.pos, S.dec, G.bearing(gps.pos, p)); // atins în afara cercului: o punem pe margine
-  ME.cd.dec = now(); addEv('d', 0, 30000, p); toast('Momeala se vede 30 de secunde.'); follow = true; save(); render(); drawMap();
+  ME.cd.dec = now(); addEv('d', 0, 30000, p); bait = { p, at: now(), far: new Set([...peers.values()].filter(x => hunts(x) && x.g && G.dist(x.g, p) > 80).map(x => x.id)) }; toast('Momeala se vede 30 de secunde.'); follow = true; save(); render(); drawMap();
 }
 function scan() { const l = cdLeft('scan', S.scan); if (l) return toast(waitTxt(l)); ME.cd.scan = ME.scan = now(); pulseSend(); toast('Caut zonele celor ascunși…'); save(); render(); }
 
@@ -346,7 +424,7 @@ addEventListener('online', () => net && net.kick());
 addEventListener('pointerdown', () => ac && ac.state !== 'running' && ac.resume());
 
 // ---------- intrare / ieșire ----------
-function defaults() { return { rev: 1, by: ME.id, host: ME.id, zone: store.get('zone'), hide: 5, seek: 30, diff: 2, hint: 0, round: 1, start: 0, inf: 1, help: 5, dec: 30, scan: 3, mv: 1, see: 300, ...(store.get('opts') || {}) }; }
+function defaults() { return { rev: 1, by: ME.id, host: ME.id, zone: store.get('zone'), hide: 5, seek: 30, diff: 2, hint: 0, round: 1, start: 0, inf: 1, help: 5, dec: 30, scan: 3, mv: 1, see: 300, shr: 1, pic: 1, ...(store.get('opts') || {}) }; }
 function go(c, state, asSolo) {
   wakeAudio(); code = c; solo = !!asSolo; S = state; peers.clear(); offs = []; offset = 0; joinT = Date.now(); lastPhase = '';
   if (!ME.joined) ME.joined = Date.now();
@@ -356,7 +434,7 @@ function go(c, state, asSolo) {
   goneAt = 0; grace = Date.now() + 15000; startGps(); keepAwake(); startCompass(); render(); if (!solo) drawQR();
 }
 function readName() { ME.name = $('name').value.trim().slice(0, 18); if (!ME.name) { $('homeErr').textContent = 'Scrie întâi un nume.'; $('name').focus(); return false; } $('homeErr').textContent = ''; store.set('name', ME.name); return true; }
-function fresher() { ME.found = null; ME.lock = null; ME.joined = 0; ME.role = 's'; ME.asg = null; ME.ev = []; ME.cd = {}; ME.scan = 0; scans = {}; trail = []; for (const k in radar) delete radar[k]; }
+function fresher() { ME.found = null; ME.lock = null; ME.joined = 0; ME.role = 's'; ME.asg = null; ME.ev = []; ME.cd = {}; ME.scan = 0; ME.bait = 0; ME.pic = null; bait = null; pics.clear(); tracks.clear(); moving = false; outAt = outShown = 0; still = null; shk = null; guard = ''; scans = {}; trail = []; for (const k in radar) delete radar[k]; }
 $('create').onclick = () => { if (!readName()) return; fresher(); if (DEMO) return startSolo(); go(G.newCode(), defaults()); save(); };
 $('joinf').onsubmit = e => { e.preventDefault(); const c = G.cleanCode($('code').value); if (!readName()) return; if (DEMO) { $('homeErr').textContent = 'Aici e demonstrația, cu GPS simulat. Camerele merg pe site-ul urcat.'; return; } if (c.length !== 6) { $('homeErr').textContent = 'Codul are 6 caractere.'; return; } fresher(); go(c, null); };
 function startSolo() { const d = defaults(); d.hide = 1; if (DEMO) { sim.start(); d.zone = { c: sim.p, r: 1500 }; d.diff = 1; } go('SOLO', d, true); }
@@ -364,7 +442,7 @@ $('solo').onclick = () => { ME.name = $('name').value.trim().slice(0, 18) || 'Tu
 function leave(silent) {
   if (net) { if (!silent && S) { if (isHost() && !solo) { const c = heirs()[0]; if (c) setState({ host: c.id }); } pulseSend(true); } net.close(); net = null; }
   stopGps(); placing = false; focus = null; seen.clear(); $$('dialog').forEach(d => d.open && d.close());
-  S = null; store.set('room', null); peers.clear(); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
+  S = null; store.set('room', null); store.set('trail', null); rpStop(); peers.clear(); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
   if (lock) { lock.release().catch(() => { }); lock = null; }
   trail = []; target = claim = near = null; speechOff(); render();
 }
@@ -382,8 +460,23 @@ function dropOut(id) {
   if (!S || !isHost() || !S.roster || !S.roster[id] || S.ended || !['hiding', 'seeking'].includes(ph())) return;
   const f = foundIds(), roster = { ...S.roster }, was = roster[id].r; if (was === 'h' && f.has(id)) return; // cel găsit rămâne în clasament
   delete roster[id]; const v = Object.entries(roster), hid = v.some(([i, p]) => p.r === 'h' && !f.has(i)), seek = hunting() || [...peers.values()].some(hunts);
-  setState({ roster, ...(hid && seek ? {} : { ended: now(), fnd: { ...S.fnd } }) });
+  setState({ roster }); if (!hid || !seek) finish();
 }
+// Sfârșitul rundei, o singură dată, la gazdă: cine a fost găsit și câte puncte ia fiecare.
+function finish() {
+  if (!S || !isHost() || S.ended) return;
+  const fnd = { ...S.fnd }, b = { [ME.id]: ME.bait }; if (ME.found && ME.role === 'h') fnd[ME.id] = ME.found;
+  for (const p of peers.values()) if (p.rd === S.round) { b[p.id] = p.b; if (p.f && !fnd[p.id]) fnd[p.id] = p.f; }
+  const gain = G.score({ ...S, fnd }, Math.min(now(), S.seekEnd), b), score = { ...S.score };
+  for (const id in gain) score[id] = { n: (S.roster[id] || peers.get(id) || { n: id === ME.id ? ME.name : (score[id] || {}).n || '?' }).n, p: ((score[id] || {}).p || 0) + gain[id] };
+  setState({ ended: now(), fnd, gain, score });
+}
+const pts = n => n === 1 ? '1 punct' : n + (n === 0 || n % 100 > 0 && n % 100 < 20 ? ' puncte' : ' de puncte');
+function board(el) {
+  const l = Object.entries((S && S.score) || {}).map(([id, x]) => ({ id, n: String(x.n || '?').slice(0, 18), p: +x.p || 0, g: S.ended && S.gain ? +S.gain[id] || 0 : null })).sort((a, b) => b.p - a.p);
+  $(el).hidden = !l.length; morph($(el + 'L'), l.map(x => `<li>${plate(colorOf(x.id), x.n)}${x.g != null ? `<small>+${x.g} în runda asta</small>` : ''}<span class="r"><b>${pts(x.p)}</b></span></li>`).join(''));
+}
+$('wipe').onclick = () => ask('Ștergi punctele tuturor?', 'Le șterg', 'Nu', () => isHost() && setState({ score: null }));
 const hostGone = () => { if (!S || solo || isHost()) return false; const h = peers.get(S.host); return Date.now() - Math.max(h ? h.at : 0, joinT) > 60000; };
 $$('.take').forEach(b => b.onclick = () => ask('Preiei rolul de gazdă? Îl poți da înapoi oricând.', 'Da, preiau', 'Nu', () => S && setState({ host: ME.id })));
 // Gazda poate da roluri: S.asg = {n: numărul schimbării, r: {id: 's' | 'h'}}. Fiecare telefon aplică o schimbare o singură dată.
@@ -395,7 +488,7 @@ function applyRoles(first) {
 }
 function giveRoles(r) { const a = { n: ((S.asg && S.asg.n) || 0) + 1, r }; ME.asg = a.n; if (r[ME.id]) ME.role = r[ME.id]; for (const [id, p] of peers) if (r[id]) p.r = r[id]; return a; }
 function newRound() {
-  hunter.l = null; lastSaid = null; ME.ev = []; ME.cd = {}; ME.scan = 0; scans = {}; seen.clear(); focus = null; placing = false; offN = 0;
+  hunter.l = null; lastSaid = null; ME.ev = []; ME.cd = {}; ME.scan = 0; ME.bait = 0; ME.pic = null; bait = null; pics.clear(); tracks.clear(); rpStop(); rp.t = null; moving = false; outAt = outShown = 0; still = null; shk = null; guard = ''; scans = {}; seen.clear(); focus = null; placing = false; offN = 0;
   picks = null; ME.found = null; ME.lock = null; trail = []; target = near = claim = null; declined = {}; lastPhase = '';
   for (const k in radar) delete radar[k]; for (const p of peers.values()) { p.f = p.dd = p.g = null; p.e = []; }
   follow = true; map && map.set('trail', []);
@@ -415,6 +508,8 @@ const RULES = {
   dec: ['Cât de departe poate pune momeala?', [[0, 'Fără momeală'], [30, 'Până la 30 m'], [100, 'Până la 100 m'], [300, 'Până la 300 m']], 'O mașină falsă, fără nume, apare 30 de secunde pe harta căutătorilor. La 30 m arată aproape locul adevărat.'],
   scan: ['Cât de des pot căuta pe hartă?', [[0, 'Niciodată'], [3, 'La 3 minute'], [5, 'La 5 minute'], [10, 'La 10 minute']], 'Căutătorul vede 10 secunde câte un cerc în jurul celor ascunși.'],
   see: ['De la ce distanță îl vede cel ascuns pe căutător?', [[0, 'Niciodată'], [150, 'Sub 150 m'], [300, 'Sub 300 m']], 'Când un căutător intră în rază, cel ascuns îl vede pe hartă 15 secunde, apoi e un minut pauză.'],
+  shr: ['Se micșorează zona spre final?', [[1, 'Ultimele 15 minute'], [0, 'Nu']], 'Când au rămas 15 minute de căutare, zona scade în fiecare minut, până la un sfert din rază. Cine e prins de margine are voie să se mute.'],
+  pic: ['Poate trimite cel ascuns o poză?', [[1, 'Da'], [0, 'Nu']], 'În loc de cercul de pe hartă, cel ascuns poate face o poză din mașină. O văd doar cei din cameră, iar la runda nouă dispare.'],
   mv: ['Ce se întâmplă dacă cel ascuns se mișcă?', [[1, 'I se arată zona'], [0, 'Nimic']], 'Regula pornește de la 5 m. GPS-ul greșește și el câțiva metri, așa că în practică sare pe la 8-15 m.']
 };
 const ruleText = k => { const v = S[k] == null ? 0 : S[k], o = RULES[k][1].find(x => x[0] === v); return o ? o[1] : k === 'help' || k === 'scan' ? 'La ' + mins(v) : mins(v); };
@@ -467,7 +562,7 @@ function worry() { // ce nu e gata, dar nu oprește jocul
 const sure = f => { const w = worry(); w ? ask(w + ' Pornești oricum?', 'Pornesc', 'Mai aștept', f) : f(); };
 $('start').onclick = () => { if (!isHost()) return; const w = blocker(); if (w) return toast(w); sure(() => { if (S && ph() === 'lobby') { newRound(); launch({}); } }); };
 function launch(extra) {
-  const roster = {}; byJoin().forEach((p, c) => roster[p.id] = { n: p.n, r: p.r, c });
+  const roster = {}; byJoin().forEach((p, c) => roster[p.id] = { n: p.n, r: p.r, c }); extra = { q: G.pickInside(S.zone), gain: null, ...extra };
   const t = now(); setState({ start: t, hideEnd: t + S.hide * 60000, seekEnd: t + (S.hide + S.seek) * 60000, ended: 0, fnd: {}, roster, ...extra }); pulseSend();
 }
 // Runda următoare, în aceeași cameră: gazda bifează cine caută. Propunerea: caută cel găsit primul.
@@ -508,10 +603,10 @@ const acts = {}; for (const i of ['act', 'act2', 'act3']) $(i).onclick = () => a
 function setAct(i, a) { const b = $(i); acts[i] = a && a[1]; b.hidden = !a; if (a) { if (b.textContent !== a[0]) b.textContent = a[0]; b.classList.toggle('off', !!a[2]); } }
 function askFound(p) {
   buzz([300, 100, 300]); tone(880, .15); tone(660, .2, .5, .2);
-  ask(`${p.n} spune că te-a găsit. Așa e?`, 'Da, m-a găsit', 'Nu încă', () => setFound(p.n), () => { declined[p.id] = Date.now() + 8000; denied = { id: p.id, until: Date.now() + 8000 }; pulseSend(); });
+  ask(`${p.n} spune că te-a găsit. Așa e?`, 'Da, m-a găsit', 'Nu încă', () => setFound(p.n, 0, p.id), () => { declined[p.id] = Date.now() + 8000; denied = { id: p.id, until: Date.now() + 8000 }; pulseSend(); });
 }
-function setFound(by, at) {
-  ME.found = { at: at || now(), by }; if ($('dlg').open) $('dlg').close(); save(); pulseSend(); buzz([300, 100, 300, 100, 300]);
+function setFound(by, at, bi) {
+  ME.found = { at: at || now(), by, bi: bi || '' }; if (moving && gps.pos) ME.lock = gps.pos; moving = false; bait = null; store.set('trail', null); if ($('dlg').open) $('dlg').close(); save(); pulseSend(); buzz([300, 100, 300, 100, 300]);
   if (ph() === 'seeking') { // ceilalți încă se ascund
     ME.ev = []; placing = false;
     if (S.inf) { trail = []; map && map.set('trail', []); lastSaid = null; toast('Te-a găsit ' + by + '. Acum cauți și tu!'); say('Ai fost găsit. Acum cauți și tu.'); tone(660, .15); tone(990, .3, .5, .2); }
@@ -520,19 +615,19 @@ function setFound(by, at) {
   render();
 }
 // secțiunea „Găsiți” a căutătorului
-const claimFor = h => ask('Ai găsit ' + h.n + '?', 'Da, l-am găsit', 'Nu', () => { if (!S || foundIds().has(h.id)) return; if (isHost() && awayFound(h.id, ME.name)) return render(); claim = { id: h.id, until: Date.now() + 45000 }; pulseSend(); render(); });
+const claimFor = h => ask('Ai găsit ' + h.n + '?', 'Da, l-am găsit', 'Nu', () => { if (!S || foundIds().has(h.id)) return; if (isHost() && awayFound(h.id, ME.name, ME.id)) return render(); claim = { id: h.id, until: Date.now() + 45000 }; pulseSend(); render(); });
 // Telefonul celui ascuns e în așteptare și nu poate confirma: confirmă gazda în locul lui, iar el află când revine.
-function awayFound(id, by) {
+function awayFound(id, by, bi) {
   const p = peers.get(id), q = S.roster && S.roster[id]; if (!q || q.r !== 'h' || foundIds().has(id) || p && alive(p)) return false;
-  setState({ fnd: { ...S.fnd, [id]: { at: now(), by } } }); toast(q.n + ' a fost găsit de ' + by + '.'); return true;
+  setState({ fnd: { ...S.fnd, [id]: { at: now(), by, bi } } }); toast(q.n + ' a fost găsit de ' + by + '.'); return true;
 }
 let denied = null;
 function drawFound() {
   if (!$('fdlg').open) return; const fd = foundIds(), hs = hiders();
-  const h = hs.map(h => { const p = peers.get(h.id), ok = fd.has(h.id), f = h.id === ME.id ? ME.found : p && live(p) ? p.f : (S.fnd || {})[h.id], w = claim && claim.id === h.id && claim.until > Date.now(); return `<li>${plate(colorOf(h.id), h.n)}<small>${ok ? 'găsit de ' + esc(f ? f.by : '?') + (S.inf ? ', caută și el' : '') : w ? 'aștept confirmarea' : 'încă ascuns'}</small><span class="r">${ok ? (f ? G.fmtT(f.at - S.hideEnd) : '') : `<button class="btn" data-i="${esc(h.id)}" ${w ? 'disabled' : ''}>L-am găsit</button>`}</span></li>`; }).join('');
+  const h = hs.map(h => { const p = peers.get(h.id), ok = fd.has(h.id), f = h.id === ME.id ? ME.found : p && live(p) ? p.f : (S.fnd || {})[h.id], w = claim && claim.id === h.id && claim.until > Date.now(); return `<li>${plate(colorOf(h.id), h.n)}<small>${ok ? 'găsit de ' + esc(f ? f.by : '?') + (S.inf ? ', caută și el' : '') : w ? 'aștept confirmarea' : 'încă ascuns'}</small>${!ok && pics.has(h.id) ? `<button class="rb" data-p="${esc(h.id)}">Vezi poza</button>` : ''}<span class="r">${ok ? (f ? G.fmtT(f.at - S.hideEnd) : '') : `<button class="btn" data-i="${esc(h.id)}" ${w ? 'disabled' : ''}>L-am găsit</button>`}</span></li>`; }).join('');
   morph($('flist'), h); $('fT').textContent = `Găsiți: ${hs.filter(h => fd.has(h.id)).length} din ${hs.length}`;
 }
-$('flist').onclick = e => { const b = e.target.closest('button'), h = b && hiders().find(x => x.id === b.dataset.i); if (h) { $('fdlg').close(); claimFor(h); } };
+$('flist').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.p) { $('fdlg').close(); return openPic(b.dataset.p); } const h = b && hiders().find(x => x.id === b.dataset.i); if (h) { $('fdlg').close(); claimFor(h); } };
 $('fclose').onclick = () => $('fdlg').close();
 function ask(t, y, n, ok, no) { const d = $('dlg'); if (d.open) d.close(); $('dlgT').textContent = t; $('dlgY').textContent = y; $('dlgN').textContent = n; $('dlgY').onclick = () => { d.close(); ok(); }; $('dlgN').onclick = () => { d.close(); no && no(); }; d.oncancel = () => no && no(); d.showModal(); }
 let tt; function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 3200); }
@@ -558,7 +653,7 @@ function ensureMap() {
   if (map) return;
   map = new FMap('map', { center: gps.pos, zoom: 15.6, rotate: true, turn: b => drawRose(b), grab: () => { if (!placing) { follow = false; focus = null; $('center').hidden = false; } }, click: p => { if (placing && gps.pos) placeDecoy(p); else if (sim.on) sim.to = p; } });
   $('center').onclick = () => { follow = true; focus = null; $('center').hidden = true; drawMap(); }; $('center').hidden = true;
-  $('zoneFit').onclick = () => { if (!S || !S.zone) return; follow = false; $('center').hidden = false; map.fitZone(S.zone, 24, 400); };
+  $('zoneFit').onclick = () => { if (!S || !S.zone) return; follow = false; $('center').hidden = false; map.fitZone(zoneNow(), 24, 400); };
   $('compass').onclick = () => { turnMap = !turnMap; store.set('turn', turnMap); follow = true; focus = null; $('center').hidden = true; toast(turnMap ? 'Harta se rotește după mașină.' : 'Nordul rămâne sus.'); drawMap(); };
 }
 function fixMaps() { if (map && document.body.dataset.screen === 'play') { map.resize(); drawMap(); } if (emap && document.body.dataset.screen === 'done') emap.resize(); if (zm && !$('zone').hidden) zm.resize(); }
@@ -578,7 +673,9 @@ function trailFeats() { // urma, colorată după temperatură; bucățile de ace
 const last = {}; const once = (k, v, f) => { if (last[k] !== v) { last[k] = v; f(); } }; // nu redesenăm ce nu s-a schimbat
 function drawMap() {
   if (!map || !S || bg || document.body.dataset.screen !== 'play') return;
-  once('zone', JSON.stringify(S.zone), () => map.set('zone', S.zone ? [FMap.feat(FMap.zoneGeo(S.zone))] : []));
+  const z = zoneNow(), zn = ph() === 'seeking' && G.shrinkStep(S, now()) >= 0 ? zoneNow(60000) : null;
+  once('zone', JSON.stringify(z), () => map.set('zone', z ? [FMap.feat(FMap.zoneGeo(z))] : []));
+  once('next', zn ? JSON.stringify(zn) : '', () => map.set('next', zn ? [FMap.feat(FMap.zoneGeo(zn))] : []));
   once('trail', S.round + '.' + trail.length + (hunting() ? 'h' : ''), () => map.set('trail', hunting() ? trailFeats() : []));
   const ids = new Set(), e = evs(), rings = e.filter(x => x.k !== 'd' && x.r > 0);
   once('ring', rings.map(x => x.i).join(), () => map.set('ring', rings.map(x => FMap.feat(FMap.circle(x.c, x.r)))));
@@ -599,15 +696,52 @@ function drawMap() {
   }
 }
 setInterval(() => { if (map && !bg && document.body.dataset.screen === 'play') map.pulse(); }, 600);
-let emap;
+// ---------- reluarea rundei: traseele celor care au căutat ----------
+// La final fiecare căutător își trimite traseul, criptat ca restul. Punctele sunt diferențe față de cel dinainte, ca să încapă.
+const tracks = new Map(), rp = { t: null, iv: 0 };
+let emap, sentT = 0;
+function sendTrack() {
+  if (!net || !S || ph() !== 'done' || trail.length < 2 || Date.now() - sentT < 2500) return; sentT = Date.now();
+  let l = trail; while (l.length > 900) l = l.filter((x, i) => i % 2 === 0 || i === l.length - 1);
+  let a = [0, 0, 0]; const c = []; for (const x of l) { const n = [Math.round(x.p[0] * 1e5), Math.round(x.p[1] * 1e5), Math.round((x.t - S.hideEnd) / 1000)]; c.push(n[0] - a[0], n[1] - a[1], n[2] - a[2]); a = n; }
+  net.send({ k: 't', rd: S.round, c });
+}
+function resend() { if (!S) return; if (ph() === 'done') sendTrack(); else sendPic(); }
+function onTrack(m) {
+  if (!S || m.rd !== S.round || !Array.isArray(m.c) || m.c.length % 3 || m.c.length > 2800 || !m.c.every(Number.isFinite)) return;
+  const l = []; let a = 0, b = 0, t = 0; for (let i = 0; i < m.c.length; i += 3) { a += m.c[i]; b += m.c[i + 1]; t += m.c[i + 2]; const p = [a / 1e5, b / 1e5]; if (!G.isPt(p)) return; l.push({ p, t }); }
+  if (l.length > 1) { tracks.set(m.id, l); drawnEnd = ''; soon(); }
+}
+const allTracks = () => { const o = [...tracks]; if (trail.length > 1 && S.hideEnd) o.push([ME.id, trail.map(x => ({ p: x.p, t: (x.t - S.hideEnd) / 1000 }))]); return o; };
+const endT = () => Math.max(1, (Math.min(S.ended || S.seekEnd, S.seekEnd) - S.hideEnd) / 1000);
 function drawEnd() {
-  if (!emap) emap = new FMap('endmap', { center: gps.pos }); emap.resize(); emap.fitZone(S.zone, 14);
-  emap.set('zone', [FMap.feat(FMap.zoneGeo(S.zone))]); emap.set('trail', trailFeats());
-  const ids = new Set(); const put = (i, p, n) => { ids.add(i); emap.mark(i, p, colorOf(i), 0, n); };
-  for (const p of peers.values()) if (p.r === 'h' && p.g) put(p.id, p.g, p.n);
-  if (ME.role === 'h' && gps.pos) put(ME.id, ME.lock || gps.pos, ME.name);
+  if (!emap) emap = new FMap('endmap', { center: gps.pos }); emap.resize();
+  const pp = allTracks().flatMap(([, l]) => l.map(x => x.p)); for (const h of hiders()) { const q = h.id === ME.id ? ME.lock || gps.pos : (peers.get(h.id) || {}).g; if (q) pp.push(q); }
+  if (tracks.size + (trail.length > 1) && pp.length > 2) emap.fit(pp, 46, 0, 16.5); else emap.fitZone(S.zone, 14); drawReplay();
+}
+function drawReplay() {
+  if (!S || !emap) return; const T = rp.t == null ? endT() : rp.t, tr = allTracks(), ids = new Set(), feats = [], z = G.zoneAt(S, S.hideEnd + T * 1000);
+  $('replay').hidden = !tr.length || emap.dead; $('rpAt').value = Math.round(T / endT() * 1000); $('rpT').textContent = G.fmtT(T * 1000); $('rpGo').textContent = rp.iv ? 'Oprește' : 'Vezi reluarea';
+  emap.set('zone', z ? [FMap.feat(FMap.zoneGeo(z))] : []);
+  const put = (i, p, h, n) => { ids.add(i); emap.mark(i, p, colorOf(i.slice(2)), h, n); };
+  const nameOf = id => (S.roster[id] || peers.get(id) || { n: id === ME.id ? ME.name : '?' }).n;
+  for (const [id, l] of tr) {
+    let i = l.findIndex(x => x.t > T); if (i < 0) i = l.length; if (!i) { if (l[0].t < 30) put('s.' + id, l[0].p, 0, nameOf(id)); continue; }
+    const a = l[i - 1], b = l[i], k = b ? (T - a.t) / Math.max(1, b.t - a.t) : 0, p = b ? [a.p[0] + (b.p[0] - a.p[0]) * k, a.p[1] + (b.p[1] - a.p[1]) * k] : a.p, from = b ? a : l[i - 2] || a, line = l.slice(0, i).map(x => FMap.ll(x.p)); line.push(FMap.ll(p));
+    feats.push(FMap.feat({ type: 'LineString', coordinates: line }, { c: colorOf(id) })); put('s.' + id, p, G.bearing(from.p, b ? b.p : a.p), nameOf(id));
+  }
+  emap.set('trail', feats);
+  for (const h of hiders()) { const me = h.id === ME.id, q = me ? ME.lock || gps.pos : (peers.get(h.id) || {}).g, f = (S.fnd || {})[h.id]; if (q) put('h.' + h.id, q, 0, h.n + (f && (f.at - S.hideEnd) / 1000 <= T ? ', găsit' : ', ascuns')); }
   emap.keep(ids);
 }
+function rpStop() { clearInterval(rp.iv); rp.iv = 0; }
+$('rpGo').onclick = () => {
+  if (rp.iv) { rpStop(); return drawReplay(); }
+  if (rp.t == null || rp.t >= endT() - 1) rp.t = 0;
+  const step = endT() / Math.min(40, Math.max(12, endT() / 45)) * .08; // o rundă întreagă trece în 12-40 de secunde
+  rp.iv = setInterval(() => { if (!S || document.body.dataset.screen !== 'done') return rpStop(); rp.t = Math.min(endT(), rp.t + step); if (rp.t >= endT()) rpStop(); drawReplay(); }, 80); drawReplay();
+};
+$('rpAt').oninput = e => { rpStop(); rp.t = +e.target.value / 1000 * endT(); drawReplay(); };
 
 // ---------- editorul de zonă ----------
 let zm, zz, zmode = 'c';
@@ -652,8 +786,9 @@ function render() {
 // camera ținută minte: șase ore, cât n-ai ieșit tu din ea
 const kept = () => { const r = store.get('room'); return r && r.code && validState(r.S) && Date.now() - r.at < 6 * 3600e3 ? r : null; };
 function rejoin(r) {
-  fresher(); Object.assign(ME, { role: r.role === 'h' ? 'h' : 's', found: r.found || (r.S.fnd || {})[ME.id] || null, joined: r.joined, lock: r.lock, asg: r.asg == null ? null : r.asg, cd: r.cd || {}, scan: r.scan || 0 });
-  go(r.code, r.S); lastPhase = ph();
+  fresher(); Object.assign(ME, { role: r.role === 'h' ? 'h' : 's', found: r.found || (r.S.fnd || {})[ME.id] || null, joined: r.joined, lock: r.lock, asg: r.asg == null ? null : r.asg, cd: r.cd || {}, scan: r.scan || 0, bait: r.bait || 0 });
+  const tr = store.get('trail'); if (tr && r.S.start && tr.k === r.S.start && Array.isArray(tr.t)) trail = tr.t.filter(x => x && G.isPt(x.p) && x.t);
+  go(r.code, r.S); lastPhase = ph(); if (lastPhase === 'done') setTimeout(sendTrack, 4000);
   for (const p of r.peers || []) if (p.id !== ME.id && !peers.has(p.id)) peers.set(p.id, { ...p, at: r.at - 60000, e: [], a: null, g: null, dd: null, f: null, w: 1, v: 5 });
   render();
 }
@@ -666,10 +801,11 @@ function lobby(f) {
   if (S && isHost() && !S.zone && gps.pos && fresh() && gps.acc < 60) return setState({ zone: { c: gps.pos.map(x => +x.toFixed(6)), r: 2000 } });
   $('codeBig').textContent = code; $('invite').hidden = solo; seg('role', ME.role);
   const h = isHost(), li = (p, me) => {
-    const gp = me ? (gps.pos && fresh() ? Math.round(gps.acc) : null) : p.a, off = !me && !alive(p), old = !me && p.id !== 'bot' && p.v < 8 && !off;
+    const gp = me ? (gps.pos && fresh() ? Math.round(gps.acc) : null) : p.a, off = !me && !alive(p), old = !me && p.id !== 'bot' && p.v < 9 && !off;
     return `<li>${plate(colorOf(p.id), p.n)}<small>${p.r === 'h' ? 'Se ascunde' : 'Caută'}${me ? ', tu' : ''}${S && S.host === p.id ? ', gazdă' : ''}${old ? ', versiune veche: să actualizeze' : ''}</small>${!me && h && !solo ? `<button class="rb" data-i="${esc(p.id)}">Opțiuni</button>` : ''}<span class="r ${off || gp == null || gp > 40 ? 'bad' : ''}">${off ? 'În așteptare' : gp == null ? 'Fără GPS' : 'GPS ±' + gp + ' m'}</span></li>`;
   };
   const ps = [...peers.values()].sort((a, b) => a.j - b.j); morph($('players'), li({ id: ME.id, n: ME.name, r: ME.role }, true) + ps.map(p => li(p)).join(''));
+  board('board2'); $('wipe').hidden = !h;
   $('gpsHelp').hidden = !gpsErr; $('gpsHelp').textContent = gpsErr;
   $('count').textContent = 'Mașini: ' + (peers.size + 1); $('settings').classList.toggle('locked', !h);
   for (const k in RULES) $('v-' + k).textContent = S ? ruleText(k) : '';
@@ -683,14 +819,14 @@ function enter(f, old) {
   if (f === 'hiding') { const t = ME.role === 'h' ? 'Ascunde-te! Ai ' + mins(S.hide) + '.' : 'Rămâneți pe loc până se ascund ceilalți.'; say(t); tone(660, .15); tone(880, .25, .5, .2); }
   if (f === 'seeking') grace = Date.now() + 10000;
   if (f === 'seeking' && old) { say(ME.role === 'h' ? 'Gata, nu te mai mișca. Vin după tine.' : 'Porniți! Căutarea a început.'); tone(880, .12); tone(880, .12, .5, .2); tone(1175, .4, .5, .4); buzz([200, 100, 400]); if (ME.role === 'h' && gps.pos && !ME.lock) { ME.lock = gps.pos; save(); } }
-  if (f === 'done') { speechOff(); say('Joc terminat'); tone(784, .15); tone(988, .15, .5, .17); tone(1319, .45, .5, .34); drawnEnd = ''; pulseSend(); }
+  if (f === 'done') { speechOff(); say('Joc terminat'); tone(784, .15); tone(988, .15, .5, .17); tone(1319, .45, .5, .34); drawnEnd = ''; if (moving && gps.pos) ME.lock = gps.pos; moving = false; rp.t = null; pulseSend(); for (const t of [300, 4000, 12000]) setTimeout(sendTrack, t); }
 }
 let lastSaid = null;
 function play(f) {
   const P = $('play'); let a3 = null; const hid = !hunting() || f === 'hiding' && ME.role === 'h', left = (f === 'hiding' ? S.hideEnd : S.seekEnd) - now();
   $('clock').textContent = f === 'hiding' ? '' : G.fmtT(left);
   let k = '', w = '', sub = '', l = '', warn = '', a = null, a2 = null, hint = '', long = false, sec = null;
-  const zoneOut = gps.pos && S.zone && !G.inZone(gps.pos, S.zone);
+  const zoneOut = gps.pos && S.zone && !G.inZone(gps.pos, zoneNow()); if (f === 'seeking') shrinkNews();
   if (!gps.pos || !fresh()) warn = gpsErr || 'Am pierdut semnalul GPS. Îl caut.';
   if (f === 'hiding') {
     w = G.fmtT(left); k = hid ? 'Ascunde-te și parchează' : 'Rămâneți pe loc'; sub = hid ? (zoneOut ? 'Ești în afara zonei!' : 'Ești în zonă') : 'Ceilalți se ascund acum'; if (hid && zoneOut) warn = 'Întoarce-te în zonă înainte să înceapă căutarea.';
@@ -702,7 +838,7 @@ function play(f) {
       if (S.help) a2 = [cdLeft('help', S.help) ? 'Indiciu în ' + G.fmtT(cdLeft('help', S.help)) : 'Dă un indiciu', giveHint, cdLeft('help', S.help)];
       if (S.help && S.dec) a3 = placing ? ['Renunță', decoy] : [cdLeft('dec', S.help) ? 'Momeală în ' + G.fmtT(cdLeft('dec', S.help)) : 'Pune momeală', decoy, cdLeft('dec', S.help)];
       if (h) { l = G.level(h.d, G.zoneRadius(S.zone), hunter.l); if (hunter.l != null && l > hunter.l && l >= 2) { say('Atenție, se apropie. ' + G.LEVELS[l]); buzz(l > 3 ? [150, 80, 150, 80, 150] : [150, 80, 150]); } hunter.l = l; w = G.LEVELS[l]; k = 'Cel mai apropiat căutător'; sub = S.diff === 3 ? '' : 'e la ' + G.fmtD(h.d); const lk = lookout(); if (lk) sub = sub ? sub + ', ' + lk : lk[0].toUpperCase() + lk.slice(1); } else { w = 'Liniște'; k = 'Stai ascuns'; sub = 'Niciun căutător cu semnal'; }
-      if (zoneOut) warn = 'Ești în afara zonei de joc.'; else if (ME.ev.some(e => e.k === 'm' && e.u > now())) warn = 'Te-ai mișcat. Căutătorii îți văd zona.';
+      checkBait(); const zg = zoneGuard(); if (zg) warn = zg; else if (zoneOut) warn = 'Ești în afara zonei de joc.'; else if (ME.ev.some(e => e.k === 'm' && e.u > now())) warn = 'Te-ai mișcat. Căutătorii îți văd zona.';
     }
   } else {
     const id = current(), r = id && radar[id], p = id && peers.get(id);
@@ -720,6 +856,7 @@ function play(f) {
     } else { w = 'Caut…'; k = 'Radarul pornește'; sub = 'Aștept semnal de la cei ascunși'; long = true; }
   }
   if (f === 'seeking' && !hid) { const hs = hiders(), fd = foundIds(); a2 = [`Găsiți ${hs.filter(h => fd.has(h.id)).length}/${hs.length}`, () => { $('fdlg').showModal(); drawFound(); }]; if (S.scan) { const c = cdLeft('scan', S.scan); a3 = [c ? 'Căutare în ' + G.fmtT(c) : 'Arată zonele', scan, c]; } drawFound(); } else if ($('fdlg').open) $('fdlg').close();
+  const pc = f === 'seeking' && !hid ? lastPic() : null; $('thumb').hidden = !pc; if (pc && $('thumbI').dataset.i !== pc.i) { $('thumbI').src = pc.d; $('thumbI').dataset.i = pc.i; }
   if (hint && hint !== play.h) { say(hint); } play.h = hint;
   P.dataset.l = l; $('kicker').textContent = k; if ($('word').textContent !== w) $('word').textContent = w; $('word').classList.toggle('long', long || w.length > (f === 'hiding' ? 5 : 8)); $('sub').textContent = sub; $('hintTxt').textContent = hint; $('warn').textContent = warn;
   $('scale').hidden = l === ''; [...$('scale').children].forEach((e, i) => e.classList.toggle('on', l !== '' && i <= l));
@@ -734,18 +871,18 @@ function chips(f) {
   const had = !!$('chips')._h; morph($('chips'), k); if (had !== !!k) fixMaps();
 }
 $('chips').onclick = e => { const b = e.target.closest('button'); if (b) { target = b.dataset.i || null; lastSaid = null; render(); } };
-function pickFinder() { const h = hunter(); ask('Confirmi că te-au găsit?', 'Da', 'Nu', () => setFound(h ? h.p.n : 'căutători')); }
+function pickFinder() { const h = hunter(); ask('Confirmi că te-au găsit?', 'Da', 'Nu', () => setFound(h ? h.p.n : 'căutători', 0, h ? h.p.id : '')); }
 
 let drawnEnd = '';
 function done() {
   const hs = hiders().map(h => { const p = peers.get(h.id), f = h.id === ME.id ? ME.found : (p && p.rd === S.round && p.f) || (S.fnd || {})[h.id]; return { ...h, f }; }), fd = hs.filter(h => h.f).sort((a, b) => a.f.at - b.f.at), un = hs.filter(h => !h.f);
   $('winner').textContent = un.length ? (un.length === 1 ? un[0].n + ' a scăpat' : 'Cei ascunși câștigă') : 'Căutătorii câștigă';
-  $('winSub').textContent = un.length ? `Au fost găsite ${fd.length} din ${hs.length} mașini.` : fd.length ? 'Ultima mașină a fost găsită după ' + G.fmtT(fd[fd.length - 1].f.at - S.hideEnd) + '.' : '';
+  $('winSub').textContent = un.length ? `Mașini găsite: ${fd.length} din ${hs.length}.` : fd.length ? 'Ultima mașină a fost găsită după ' + G.fmtT(fd[fd.length - 1].f.at - S.hideEnd) + '.' : '';
   const rh = [...fd, ...un].map(h => `<li>${plate(colorOf(h.id), h.n)}<small>${h.f ? 'găsit de ' + esc(h.f.by) : 'negăsit'}</small><span class="r">${h.f ? G.fmtT(h.f.at - S.hideEnd) : 'a scăpat'}</span></li>`).join(''); morph($('results'), rh);
   $('copyRes').onclick = () => shareText('Fierbinte', `Fierbinte: ${$('winner').textContent}. ` + hs.map(h => h.n + (h.f ? ' găsit în ' + G.fmtT(h.f.at - S.hideEnd) : ' a scăpat')).join(', ') + '.');
   $('next').hidden = $('again').hidden = $('tolobby').hidden = !isHost(); if (isHost()) drawPicks(fd[0] && fd[0].id); else $('againTxt').textContent = hostGone() ? 'Gazda lipsește. O poți înlocui.' : 'Gazda alege cine caută și pornește runda următoare.'; $('take2').hidden = !hostGone();
-  const k = S.round + [...peers.values()].map(p => p.id + p.g).join(); if (k !== drawnEnd) { drawnEnd = k; drawEnd(); }
-  if (isHost() && !S.ended) { const fnd = { ...S.fnd }; fd.forEach(h => fnd[h.id] = h.f); setState({ ended: now(), fnd }); }
+  const k = S.round + [...peers.values()].map(p => p.id + p.g).join() + tracks.size + !!S.ended; if (k !== drawnEnd) { drawnEnd = k; if (!rp.iv) drawEnd(); }
+  board('board'); finish();
 }
 
 // ---------- bipurile ----------
@@ -780,6 +917,6 @@ let inst = null; const standalone = APP || matchMedia('(display-mode:standalone)
 const got = !!standalone || DEMO; $('iosTip').hidden = got || droid; $('iosTip').open = ios; $('apk').hidden = got || !droid || !CFG.apk; $('apk').href = CFG.apk || '#';
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; $('install').hidden = droid && !!CFG.apk; }); $('install').onclick = async () => { if (!inst) return; inst.prompt(); await inst.userChoice; inst = null; $('install').hidden = true; };
 // butonul Înapoi din Android
-window.fbBack = () => { if ($('dlg').open) { $('dlgN').click(); return 'stay'; } if (placing) { placing = false; render(); return 'stay'; } for (const d of ['fdlg', 'tdlg', 'sheet', 'qdlg', 'odlg']) if ($(d).open) { $(d).close(); return 'stay'; } if (!$('zone').hidden) { $('zone').hidden = true; return 'stay'; } if (!net) return 'exit'; const b = $$('.leave').find(x => x.offsetParent); b && b.click(); return 'stay'; };
+window.fbBack = () => { if ($('dlg').open) { $('dlgN').click(); return 'stay'; } if (placing) { placing = false; render(); return 'stay'; } for (const d of ['pdlg', 'fdlg', 'tdlg', 'sheet', 'qdlg', 'odlg']) if ($(d).open) { $(d).close(); return 'stay'; } if (!$('zone').hidden) { $('zone').hidden = true; return 'stay'; } if (!net) return 'exit'; const b = $$('.leave').find(x => x.offsetParent); b && b.click(); return 'stay'; };
 if ('serviceWorker' in navigator && !APP && !DEMO && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
 }
