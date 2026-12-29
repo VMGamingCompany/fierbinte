@@ -916,7 +916,12 @@ $('sharegame').hidden = !!APP || DEMO; addEventListener('load', () => setTimeout
 let inst = null; const standalone = APP || matchMedia('(display-mode:standalone)').matches || navigator.standalone, ios = /iPhone|iPad/.test(navigator.userAgent), droid = /Android/.test(navigator.userAgent);
 const got = !!standalone || DEMO; $('iosTip').hidden = got || droid; $('iosTip').open = ios; $('apk').hidden = got || !droid || !CFG.apk; $('apk').href = CFG.apk || '#';
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; $('install').hidden = droid && !!CFG.apk; }); $('install').onclick = async () => { if (!inst) return; inst.prompt(); await inst.userChoice; inst = null; $('install').hidden = true; };
+// pagina „Cum se joacă”: se deschide din orice ecran, jocul merge mai departe dedesubt
+let howFrom = null;
+$$('.howb').forEach(b => b.onclick = () => { if ($('odlg').open) $('odlg').close(); howFrom = b; $('how').hidden = false; $('how').scrollTop = 0; $('howX').focus({ preventScroll: true }); document.documentElement.style.overflow = 'hidden'; });
+$('howX').onclick = () => { $('how').hidden = true; document.documentElement.style.overflow = ''; if (howFrom && howFrom.offsetParent) howFrom.focus({ preventScroll: true }); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('how').hidden && !$('dlg').open) $('howX').click(); });
 // butonul Înapoi din Android
-window.fbBack = () => { if ($('dlg').open) { $('dlgN').click(); return 'stay'; } if (placing) { placing = false; render(); return 'stay'; } for (const d of ['pdlg', 'fdlg', 'tdlg', 'sheet', 'qdlg', 'odlg']) if ($(d).open) { $(d).close(); return 'stay'; } if (!$('zone').hidden) { $('zone').hidden = true; return 'stay'; } if (!net) return 'exit'; const b = $$('.leave').find(x => x.offsetParent); b && b.click(); return 'stay'; };
+window.fbBack = () => { if ($('dlg').open) { $('dlgN').click(); return 'stay'; } if (!$('how').hidden) { $('howX').click(); return 'stay'; } if (placing) { placing = false; render(); return 'stay'; } for (const d of ['pdlg', 'fdlg', 'tdlg', 'sheet', 'qdlg', 'odlg']) if ($(d).open) { $(d).close(); return 'stay'; } if (!$('zone').hidden) { $('zone').hidden = true; return 'stay'; } if (!net) return 'exit'; const b = $$('.leave').find(x => x.offsetParent); b && b.click(); return 'stay'; };
 if ('serviceWorker' in navigator && !APP && !DEMO && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
 }

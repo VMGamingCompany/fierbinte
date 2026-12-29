@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/192.png">
 <link rel="apple-touch-icon" href="icons/192.png">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body data-screen="home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol><symbol id="i-go" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol><symbol id="i-qr" viewBox="0 0 24 24"><rect width="5" height="5" x="3" y="3" rx="1" /> <rect width="5" height="5" x="16" y="3" rx="1" /> <rect width="5" height="5" x="3" y="16" rx="1" /> <path d="M21 16h-3a2 2 0 0 0-2 2v3" /> <path d="M21 21v.01" /> <path d="M12 7v3a2 2 0 0 1-2 2H7" /> <path d="M3 12h.01" /> <path d="M12 3h.01" /> <path d="M12 16v.01" /> <path d="M16 12h1" /> <path d="M21 12v.01" /> <path d="M12 21v-1" /></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M12 2v13" /> <path d="m16 6-4-4-4 4" /> <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /></symbol><symbol id="i-set" viewBox="0 0 24 24"><path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" /></symbol><symbol id="i-loc" viewBox="0 0 24 24"><line x1="2" x2="5" y1="12" y2="12" /> <line x1="19" x2="22" y1="12" y2="12" /> <line x1="12" x2="12" y1="2" y2="5" /> <line x1="12" x2="12" y1="19" y2="22" /> <circle cx="12" cy="12" r="7" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-zone" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2" /> <path d="M17 3h2a2 2 0 0 1 2 2v2" /> <path d="M21 17v2a2 2 0 0 1-2 2h-2" /> <path d="M7 21H5a2 2 0 0 1-2-2v-2" /></symbol><symbol id="i-ok" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol></svg>
@@ -29,6 +29,7 @@
     <form id="joinf" class="row"><input id="code" maxlength="6" aria-label="Codul camerei" placeholder="Cod primit" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="go"><button class="btn">Intră</button></form>
     <p id="homeErr" class="err" role="alert"></p>
     <div class="list">
+      <button class="srow howb"><span>Cum se joacă</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button>
       <button id="solo" class="srow"><span>Antrenament singur</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button>
       <button id="install" class="srow" hidden><span>Pune jocul pe telefon</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button>
       <a id="apk" class="srow" download hidden><span>Descarcă pentru Android</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></a>
@@ -52,7 +53,7 @@
     <section><h2>Reguli</h2><div class="list" id="settings">
       <button id="zoneBtn" class="srow"><span>Zona de joc</span><b id="zoneTxt"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button>
       <button id="hide" class="srow"><span>Ascundere</span><b id="v-hide"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="seek" class="srow"><span>Căutare</span><b id="v-seek"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="inf" class="srow"><span>Cine e găsit</span><b id="v-inf"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="diff" class="srow"><span>Radar</span><b id="v-diff"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="hint" class="srow"><span>Direcție automată</span><b id="v-hint"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="help" class="srow"><span>Indiciu dat de cel ascuns</span><b id="v-help"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="dec" class="srow"><span>Momeală</span><b id="v-dec"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="scan" class="srow"><span>Căutare pe hartă</span><b id="v-scan"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="see" class="srow"><span>Cel ascuns vede căutătorul</span><b id="v-see"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="pic" class="srow"><span>Poză ca indiciu</span><b id="v-pic"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="shr" class="srow"><span>Zona se micșorează</span><b id="v-shr"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="mv" class="srow"><span>Cine se mișcă</span><b id="v-mv"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button>
-    </div></section>
+    </div><button class="srow howb"><span>Ce înseamnă fiecare?</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button></section>
   </div>
   <footer class="foot"><p id="why" role="status"></p><button id="start" class="btn sign">Pornește jocul</button><button id="take1" class="btn take" hidden>Preia rolul de gazdă</button></footer>
 </main>
@@ -99,23 +100,52 @@
   </div>
 </div>
 
+<!-- CUM SE JOACĂ -->
+<section id="how" role="dialog" aria-modal="true" aria-labelledby="howT" hidden>
+  <header class="bar"><button id="howX" class="iconb" aria-label="Închide"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+  <div class="wrap">
+    <h1 id="howT">Cum se joacă</h1>
+    <p>Unii își ascund mașina, ceilalți îi caută. Căutătorii nu văd pe hartă unde sunt cei ascunși. Radarul le spune doar dacă e rece sau cald, iar bipurile se îndesesc când se apropie.</p>
+    <p>Căutătorii câștigă dacă îi găsesc pe toți înainte să expire timpul. Dacă rămâne măcar unul negăsit, câștigă cei ascunși.</p>
+    <div id="howScale"><span>Înghețat</span><span>Rece</span><span>Călduț</span><span>Cald</span><span>Fierbinte</span><span>Arde!</span></div>
+    <p class="note">Treptele se potrivesc cu mărimea zonei. „Arde!” înseamnă sub 60 m.</p>
+    <h2>O rundă, pe scurt</h2>
+    <ol>
+      <li>Unul face camera și trimite codul. Fiecare intră cu un telefon pe mașină.</li>
+      <li>Fiecare alege „Caut” sau „Mă ascund”. Gazda alege zona și regulile, apoi pornește jocul.</li>
+      <li>Cei ascunși au 5 minute să parcheze undeva în zonă. Căutătorii așteaptă pe loc.</li>
+      <li>Începe căutarea: 30 de minute. Cine e găsit caută și el mai departe.</li>
+      <li>La final vedeți punctele și reluarea, iar gazda pornește runda următoare în aceeași cameră.</li>
+    </ol>
+    <p class="note">Timpii și distanțele de aici sunt cele puse din start. Gazda le poate schimba din „Reguli”.</p>
+    <details><summary class="srow"><span>Dacă cauți</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></summary><dl><dt>Radarul</dt><dd>Arată cât de cald e față de cel mai apropiat ascuns. Dacă sunt mai mulți, poți alege pe cine urmărești.</dd><dt>Arată zonele</dt><dd>O dată la 3 minute vezi 10 secunde câte un cerc în jurul celor ascunși.</dd><dt>Găsiți</dt><dd>Lista cu cine a fost găsit și cine nu. Tot aici se deschid pozele primite.</dd><dt>L-am găsit!</dt><dd>Butonul apare când ești lângă el, la 60-100 m. Dacă ești aproape, se confirmă singur. Altfel, cel ascuns e întrebat.</dd><dt>Ceilalți căutători</dt><dd>Îi vezi mereu pe hartă, ca să vă împărțiți zona.</dd></dl></details>
+    <details><summary class="srow"><span>Dacă te ascunzi</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></summary><dl><dt>Stai pe loc</dt><dd>Dacă te miști după ce a început căutarea, ți se vede zona 15 secunde. Regula e de 5 m, dar GPS-ul greșește și el, așa că sare pe la 8-15 m.</dd><dt>Dă un indiciu</dt><dd>O dată la 5 minute alegi una din două: un cerc larg pe hartă, 30 de secunde, sau o poză din mașină. În cerc nu ești niciodată la mijloc.</dd><dt>Pune momeală</dt><dd>O mașină falsă, fără nume, apare 30 de secunde pe harta căutătorilor. O poți pune până la 30 m de tine, o dată la 5 minute.</dd><dt>Vezi cine se apropie</dt><dd>Când un căutător intră la mai puțin de 300 m, îl vezi pe hartă 15 secunde. Urmează un minut pauză.</dd><dt>Bipuri</dt><dd>Telefonul bipăie și la tine când se apropie cineva.</dd><dt>M-au găsit</dt><dd>Apasă dacă te-a găsit cineva și telefonul lui nu a trimis cererea.</dd></dl></details>
+    <details><summary class="srow"><span>Zona și ultimele 15 minute</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></summary><dl><dt>Zona</dt><dd>Un cerc sau o formă desenată pe hartă. Cei ascunși trebuie să rămână în ea.</dd><dt>Se micșorează</dt><dd>În ultimele 15 minute scade în fiecare minut, până la un sfert din rază. Cercul punctat arată unde ajunge peste un minut.</dd><dt>Dacă te prinde marginea</dt><dd>Te poți muta fără să fii dat de gol. Ai un minut să intri înapoi. Dacă rămâi afară, ți se vede zona 15 secunde, din minut în minut.</dd></dl></details>
+    <details><summary class="srow"><span>Punctele</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></summary><dl><dt>1 punct</dt><dd>pentru fiecare minut în care ai stat ascuns.</dd><dt>10 puncte</dt><dd>dacă nu te-a găsit nimeni.</dd><dt>10 puncte</dt><dd>pentru fiecare mașină pe care o găsești.</dd><dt>5 puncte</dt><dd>pentru o momeală reușită: un căutător care era departe vine la ea în cel mult două minute.</dd><dt>Clasamentul serii</dt><dd>Se adună de la o rundă la alta, cât rămâneți în aceeași cameră.</dd></dl></details>
+    <details><summary class="srow"><span>Harta, sunetul și reluarea</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></summary><dl><dt>Harta se rotește</dt><dd>după cum merge mașina. Atinge busola ca să ții nordul sus.</dd><dt>Direcție automată</dt><dd>Dacă gazda o pornește, din când în când busola arată din ce parte vine căldura.</dd><dt>Sunet și voce</dt><dd>Se opresc din butonul din dreapta sus de pe hartă. Tot acolo e ecranul de noapte.</dd><dt>Reluarea</dt><dd>La final vezi traseele celor care au căutat, derulate rapid.</dd></dl></details>
+    <details><summary class="srow"><span>Dacă ceva nu merge</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></summary><dl><dt>Ai ieșit din joc</dt><dd>Dacă intri în WhatsApp sau închizi telefonul, rămâi în cameră, „în așteptare”. Când deschizi jocul, revii singur, cu același rol.</dd><dt>GPS slab</dt><dd>Ține telefonul lângă parbriz și dă voie la locația exactă. Sub acoperiș nu prinde bine.</dd><dt>Android</dt><dd>Pune bateria aplicației pe „Fără restricții”, altfel telefonul o poate opri în fundal.</dd><dt>Lipsește gazda</dt><dd>După un minut, altcineva îi poate prelua rolul. Gazda îl poate da și singură, din „Opțiuni”.</dd><dt>Versiune veche</dt><dd>Toți trebuie să aibă aceeași versiune. În cameră vezi cine trebuie să actualizeze.</dd></dl></details>
+    <h2>Pe drum</h2>
+    <p>Șoferul ascultă, pasagerul se uită pe ecran. Respectați regulile de circulație, parcați numai unde e voie și nu vă grăbiți din cauza jocului.</p>
+  </div>
+</section>
+
 <dialog id="dlg"><p id="dlgT"></p><div class="row"><button id="dlgN" class="btn grow"></button><button id="dlgY" class="btn sign grow"></button></div></dialog>
 <dialog id="fdlg"><p id="fT"></p><ul id="flist" class="players"></ul><button id="fclose" class="btn">Închide</button></dialog>
 <dialog id="sheet"><p id="shT"></p><div id="shL" class="list"></div><p id="shN" class="note"></p><button id="shX" class="btn">Închide</button></dialog>
 <dialog id="pdlg"><p id="pT"></p><img id="pImg" alt="Poza trimisă de cel ascuns"><div class="row"><button id="pN" class="btn grow"></button><button id="pY" class="btn sign grow">Trimit poza</button></div></dialog>
 <input id="cam" type="file" accept="image/*" capture="environment" hidden>
 <dialog id="qdlg"><p>Scanează ca să intri</p><div id="qr" role="img" aria-label="Cod QR pentru intrarea în cameră"></div><button id="qX" class="btn">Închide</button></dialog>
-<dialog id="odlg"><p>Sunet și aspect</p><div class="list"><button id="snd" class="srow sw" role="switch"><span>Bipuri</span><em></em></button><button id="voc" class="srow sw" role="switch"><span>Voce</span><em></em></button><button id="dim" class="srow sw" role="switch"><span>Ecran de noapte</span><em></em></button><button id="size" class="srow sw" role="switch"><span>Radar mare, hartă mică</span><em></em></button></div><button id="hostRow" class="srow"><span>Gazda camerei</span><b id="hostName"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="oX" class="btn">Închide</button></dialog>
+<dialog id="odlg"><p>Sunet și aspect</p><div class="list"><button id="snd" class="srow sw" role="switch"><span>Bipuri</span><em></em></button><button id="voc" class="srow sw" role="switch"><span>Voce</span><em></em></button><button id="dim" class="srow sw" role="switch"><span>Ecran de noapte</span><em></em></button><button id="size" class="srow sw" role="switch"><span>Radar mare, hartă mică</span><em></em></button></div><button id="hostRow" class="srow"><span>Gazda camerei</span><b id="hostName"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button class="srow howb"><span>Cum se joacă</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="oX" class="btn">Închide</button></dialog>
 <dialog id="tdlg"><form id="tform"><p id="tT"></p>
   <div class="step"><button type="button" id="tm" class="btn" aria-label="Mai puțin">−</button><input id="tv" type="number" inputmode="numeric" step="1" required aria-labelledby="tT"><button type="button" id="tp" class="btn" aria-label="Mai mult">+</button></div>
   <p id="tN" class="note"></p><div class="row"><button type="button" id="tc" class="btn grow">Renunță</button><button class="btn sign grow">Gata</button></div></form></dialog>
 <div id="toast" role="status"></div>
 
-<script src="config.js?v=10"></script>
-<script src="mapstyle.js?v=10"></script>
-<script src="game.js?v=10"></script>
-<script src="net.js?v=10"></script>
-<script src="map.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="config.js?v=11"></script>
+<script src="mapstyle.js?v=11"></script>
+<script src="game.js?v=11"></script>
+<script src="net.js?v=11"></script>
+<script src="map.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

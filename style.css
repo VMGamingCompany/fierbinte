@@ -174,3 +174,15 @@ body[data-screen=play] #toast{bottom:auto;top:calc(50% + 20px)}
 #pImg{display:block;width:100%;max-height:60dvh;object-fit:contain;background:var(--alt)}#pdlg .row{margin-top:16px}
 #replay{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;margin-top:12px}#replay input{width:100%;height:44px;margin:0;accent-color:var(--sign)}#replay output{font-weight:700;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right}#rpGo{min-width:142px}
 #wipe{margin-top:12px}#board .note{margin-top:10px}.players .r b{font-weight:700}
+
+/* cum se joacă */
+#how{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;overscroll-behavior:contain}
+#how .bar{position:sticky;top:0;background:var(--bg);max-width:496px;margin:0 auto}
+#how .wrap{padding-top:4px;padding-bottom:calc(36px + env(safe-area-inset-bottom))}
+#how .wrap>p{margin-top:12px}#how h1{font-size:34px}#how h2{margin:28px 0 8px}
+#how ol{margin:0;padding-left:24px;display:grid;gap:8px}#how ol li::marker{font-weight:700}
+#how .wrap>.note+details{margin-top:24px;border-top:1px solid var(--line)}
+#how dl{margin:0;padding:4px 0 18px;border-bottom:1px solid var(--line)}#how dt{font-weight:700;margin-top:10px}#how dd{margin:0;color:var(--soft)}
+#howScale{display:grid;grid-template-columns:repeat(6,1fr);margin-top:18px;font-size:12.5px;font-weight:700;text-align:center;border-radius:5px;overflow:hidden}
+#howScale span{padding:11px 0 8px}#howScale span:nth-child(1){background:#1f4e8c;color:#fff}#howScale span:nth-child(2){background:#226c8c;color:#fff}#howScale span:nth-child(3){background:#f2c230;color:#16191c}#howScale span:nth-child(4){background:#ee8a1d;color:#16191c}#howScale span:nth-child(5){background:#cb3a17;color:#fff}#howScale span:nth-child(6){background:#a31024;color:#fff}
+#odlg .howb{margin-bottom:0}

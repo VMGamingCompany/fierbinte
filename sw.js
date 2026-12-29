@@ -1,6 +1,6 @@
 // Ține aplicația pe telefon, ca să pornească și cu semnal slab. Pagina vine din rețea, restul din copia salvată.
-const C = 'fierbinte-12';
-const F = ['./', 'style.css?v=10', 'config.js?v=10', 'game.js?v=10', 'net.js?v=10', 'map.js?v=10', 'app.js?v=10', 'mapstyle.js?v=10', 'img/oras.jpg', 'vendor/maplibre-gl.css', 'vendor/maplibre-gl.js', 'vendor/mqtt.min.js', 'vendor/qrcode.js', 'fonts/overpass-latin-ext-wght-normal.woff2', 'fonts/overpass-latin-wght-normal.woff2'];
+const C = 'fierbinte-13';
+const F = ['./', 'style.css?v=11', 'config.js?v=11', 'game.js?v=11', 'net.js?v=11', 'map.js?v=11', 'app.js?v=11', 'mapstyle.js?v=11', 'img/oras.jpg', 'vendor/maplibre-gl.css', 'vendor/maplibre-gl.js', 'vendor/mqtt.min.js', 'vendor/qrcode.js', 'fonts/overpass-latin-ext-wght-normal.woff2', 'fonts/overpass-latin-wght-normal.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(F.map(f => new Request(f, { cache: 'no-cache' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
