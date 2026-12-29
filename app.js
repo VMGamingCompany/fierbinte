@@ -120,8 +120,8 @@ let dirty = false, lastSend = 0, bg = false; // bg: aplicația Android merge în
 // Poziția celui ascuns NU pleacă de pe telefonul lui cât timp e căutat. El primește poziția căutătorilor,
 // calculează distanța și trimite înapoi doar metrii.
 function pulseSend(quit) {
-  if (!net || !S && !quit) { if (net) net.send({ k: 'p', n: ME.name, r: ME.role, j: ME.joined, t: now(), sv: 0, v: 6 }); return; }
-  const f = ph(), m = { k: 'p', v: 6, n: ME.name, r: ME.role, j: ME.joined, t: now(), sv: S.rev, rd: S.round, a: gps.acc && fresh() ? Math.round(gps.acc) : null };
+  if (!net || !S && !quit) { if (net) net.send({ k: 'p', n: ME.name, r: ME.role, j: ME.joined, t: now(), sv: 0, v: 7 }); return; }
+  const f = ph(), m = { k: 'p', v: 7, n: ME.name, r: ME.role, j: ME.joined, t: now(), sv: S.rev, rd: S.round, a: gps.acc && fresh() ? Math.round(gps.acc) : null };
   if (quit) m.x = 1;
   if (document.visibilityState === 'hidden') m.w = 1;
   if (gps.pos && S.zone) m.z = G.inZone(gps.pos, S.zone);
@@ -165,6 +165,25 @@ function current() { // ținta activă: cea aleasă sau cea mai apropiată
   c.sort((a, b) => radar[a].d - radar[b].d);
   if (near && c.includes(near) && radar[near].d < radar[c[0]].d * 1.15) return near;
   return near = c[0];
+}
+// Cel ascuns vede pe hartă căutătorul intrat în raza lui: 15 s da, un minut pauză, apoi iar, separat pentru fiecare căutător.
+const SEE = 15000, SEEGAP = 60000;
+const seeing = id => ME.role === 'h' && !ME.found && now() - ((ME.cd.see || {})[id] || 0) < SEE;
+function lookout() {
+  if (!S.see || !gps.pos || bg || document.visibilityState === 'hidden') return null; // cu ecranul stins nu consumăm cele 15 secunde
+  const t = now(), c = ME.cd.see || (ME.cd.see = {}); let on = null, wait = null;
+  for (const p of peers.values()) {
+    if (!hunts(p) || !p.g || !alive(p)) continue;
+    const d = G.dist(gps.pos, p.g);
+    if (d <= S.see && t - (c[p.id] || 0) >= SEE + SEEGAP) {
+      c[p.id] = t; save(); toast(p.n + ' e aproape. Îl vezi pe hartă 15 secunde.'); say(p.n + ' e aproape. Uită-te pe hartă.'); buzz([100, 60, 100]);
+      if (!placing) focus = { c: p.g, r: 40, k: 's', until: Date.now() + SEE };
+    }
+    const e = t - (c[p.id] || 0);
+    if (e < SEE) { if (!on || d < on.d) on = { d, p, left: SEE - e }; } else if (d <= S.see && (!wait || SEE + SEEGAP - e < wait)) wait = SEE + SEEGAP - e;
+  }
+  if (on && focus && focus.k === 's') focus.c = on.p.g; // harta îl ține în cadru cât se mișcă
+  return on ? on.p.n + ' se vede încă ' + Math.ceil(on.left / 1000) + ' s' : wait ? 'îl vezi iar în ' + G.fmtT(wait) : null;
 }
 function hunter() { // pentru cel ascuns: cel mai apropiat căutător
   let b = null;
@@ -325,7 +344,7 @@ addEventListener('online', () => net && net.kick());
 addEventListener('pointerdown', () => ac && ac.state !== 'running' && ac.resume());
 
 // ---------- intrare / ieșire ----------
-function defaults() { return { rev: 1, by: ME.id, host: ME.id, zone: store.get('zone'), hide: 5, seek: 30, diff: 2, hint: 0, round: 1, start: 0, inf: 1, help: 5, dec: 30, scan: 3, mv: 1, ...(store.get('opts') || {}) }; }
+function defaults() { return { rev: 1, by: ME.id, host: ME.id, zone: store.get('zone'), hide: 5, seek: 30, diff: 2, hint: 0, round: 1, start: 0, inf: 1, help: 5, dec: 30, scan: 3, mv: 1, see: 300, ...(store.get('opts') || {}) }; }
 function go(c, state, asSolo) {
   wakeAudio(); code = c; solo = !!asSolo; S = state; peers.clear(); offs = []; offset = 0; joinT = Date.now(); lastPhase = '';
   if (!ME.joined) ME.joined = Date.now();
@@ -385,6 +404,7 @@ const RULES = {
   help: ['Cât de des poate da un indiciu cel ascuns?', [[0, 'Niciodată'], [3, 'La 3 minute'], [5, 'La 5 minute'], [10, 'La 10 minute']], 'Apare 30 de secunde un cerc roșu larg, cu raza de până la 300 m. Mașina e undeva în el, nu în centru. La fel de des poate pune și o momeală.'],
   dec: ['Cât de departe poate pune momeala?', [[0, 'Fără momeală'], [30, 'Până la 30 m'], [100, 'Până la 100 m'], [300, 'Până la 300 m']], 'O mașină falsă, fără nume, apare 30 de secunde pe harta căutătorilor. La 30 m arată aproape locul adevărat.'],
   scan: ['Cât de des pot căuta pe hartă?', [[0, 'Niciodată'], [3, 'La 3 minute'], [5, 'La 5 minute'], [10, 'La 10 minute']], 'Căutătorul vede 10 secunde câte un cerc în jurul celor ascunși.'],
+  see: ['De la ce distanță îl vede cel ascuns pe căutător?', [[0, 'Niciodată'], [150, 'Sub 150 m'], [300, 'Sub 300 m']], 'Când un căutător intră în rază, cel ascuns îl vede pe hartă 15 secunde, apoi e un minut pauză.'],
   mv: ['Ce se întâmplă dacă cel ascuns se mișcă?', [[1, 'I se arată zona'], [0, 'Nimic']], 'Regula pornește de la 5 m. GPS-ul greșește și el câțiva metri, așa că în practică sare pe la 8-15 m.']
 };
 const ruleText = k => { const v = S[k] == null ? 0 : S[k], o = RULES[k][1].find(x => x[0] === v); return o ? o[1] : k === 'help' || k === 'scan' ? 'La ' + mins(v) : mins(v); };
@@ -546,11 +566,11 @@ function drawMap() {
     once('acc', gps.pos.map(x => x.toFixed(5)).join() + Math.round(gps.acc), () => map.set('acc', gps.acc > 12 ? [FMap.feat(FMap.circle(gps.pos, gps.acc))] : []));
     once('near', placing ? gps.pos.map(x => x.toFixed(5)).join() : '', () => map.set('near', placing ? [FMap.feat(FMap.circle(gps.pos, S.dec))] : []));
   }
-  // căutătorii se văd între ei; cel ascuns nu îi vede pe hartă
-  if (hunting()) for (const p of peers.values()) if (hunts(p) && p.g && Date.now() - p.at < 60000) { ids.add(p.id); map.mark(p.id, p.g, colorOf(p.id), p.h, p.n + (alive(p) ? '' : ' (pauză)')); }
+  // căutătorii se văd între ei; cel ascuns îi vede doar câte 15 s, când intră în raza lui
+  for (const p of peers.values()) if ((hunting() || ph() === 'seeking' && seeing(p.id)) && hunts(p) && p.g && Date.now() - p.at < 60000) { ids.add(p.id); map.mark(p.id, p.g, colorOf(p.id), p.h, p.n + (alive(p) ? '' : ' (pauză)')); }
   map.keep(ids);
   if (focus && Date.now() > focus.until) { focus = null; if (follow) last.cam = ''; }
-  if (focus && follow && !placing) once('cam', 'f' + focus.until, () => map.fit([...(gps.pos ? [gps.pos] : []), ...[0, 90, 180, 270].map(b => G.move(focus.c, focus.r || 60, b))], 50, 500, 16.5));
+  if (focus && follow && !placing) once('cam', 'f' + focus.until + (focus.k === 's' ? focus.c.map(x => x.toFixed(3)).join() : ''), () => map.fit([...(gps.pos ? [gps.pos] : []), ...[0, 90, 180, 270].map(b => G.move(focus.c, focus.r || 60, b))], 50, 500, 16.5));
   else if (follow && gps.pos && !placing) {
     const b = turnMap ? Math.round((heading || 0) / 3) * 3 : 0, back = /^f|^$/.test(last.cam || '');
     once('cam', gps.pos.map(x => x.toFixed(5)).join() + b, () => map.go(gps.pos, { bearing: b, ms: 450, zoom: back ? 15.6 : 0, offset: turnMap && heading != null ? [0, Math.round($('map').clientHeight * .16)] : [0, 0] }));
@@ -624,7 +644,7 @@ function lobby(f) {
   if (S && isHost() && !S.zone && gps.pos && fresh() && gps.acc < 60) return setState({ zone: { c: gps.pos.map(x => +x.toFixed(6)), r: 2000 } });
   $('codeBig').textContent = code; $('invite').hidden = solo; seg('role', ME.role);
   const h = isHost(), li = (p, me) => {
-    const gp = me ? (gps.pos && fresh() ? Math.round(gps.acc) : null) : p.a, off = !me && !alive(p), old = !me && p.id !== 'bot' && p.v < 6 && !off;
+    const gp = me ? (gps.pos && fresh() ? Math.round(gps.acc) : null) : p.a, off = !me && !alive(p), old = !me && p.id !== 'bot' && p.v < 7 && !off;
     return `<li>${plate(colorOf(p.id), p.n)}<small>${p.r === 'h' ? 'Se ascunde' : 'Caută'}${me ? ', tu' : ''}${S && S.host === p.id ? ', gazdă' : ''}${old ? ', versiune veche: să actualizeze' : ''}</small>${!me && h && !solo ? `<button class="rb" data-i="${esc(p.id)}">Opțiuni</button>` : ''}<span class="r ${off || gp == null || gp > 40 ? 'bad' : ''}">${off ? 'În așteptare' : gp == null ? 'Fără GPS' : 'GPS ±' + gp + ' m'}</span></li>`;
   };
   const ps = [...peers.values()].sort((a, b) => a.j - b.j); morph($('players'), li({ id: ME.id, n: ME.name, r: ME.role }, true) + ps.map(p => li(p)).join(''));
@@ -659,7 +679,7 @@ function play(f) {
       const h = hunter(); a = ['M-au găsit', () => pickFinder()];
       if (S.help) a2 = [cdLeft('help', S.help) ? 'Indiciu în ' + G.fmtT(cdLeft('help', S.help)) : 'Dă un indiciu', giveHint, cdLeft('help', S.help)];
       if (S.help && S.dec) a3 = placing ? ['Renunță', decoy] : [cdLeft('dec', S.help) ? 'Momeală în ' + G.fmtT(cdLeft('dec', S.help)) : 'Pune momeală', decoy, cdLeft('dec', S.help)];
-      if (h) { l = G.level(h.d, G.zoneRadius(S.zone), hunter.l); if (hunter.l != null && l > hunter.l && l >= 2) { say('Atenție, se apropie. ' + G.LEVELS[l]); buzz(l > 3 ? [150, 80, 150, 80, 150] : [150, 80, 150]); } hunter.l = l; w = G.LEVELS[l]; k = 'Cel mai apropiat căutător'; sub = S.diff === 3 ? '' : 'e la ' + G.fmtD(h.d); } else { w = 'Liniște'; k = 'Stai ascuns'; sub = 'Niciun căutător cu semnal'; }
+      if (h) { l = G.level(h.d, G.zoneRadius(S.zone), hunter.l); if (hunter.l != null && l > hunter.l && l >= 2) { say('Atenție, se apropie. ' + G.LEVELS[l]); buzz(l > 3 ? [150, 80, 150, 80, 150] : [150, 80, 150]); } hunter.l = l; w = G.LEVELS[l]; k = 'Cel mai apropiat căutător'; sub = S.diff === 3 ? '' : 'e la ' + G.fmtD(h.d); const lk = lookout(); if (lk) sub = sub ? sub + ', ' + lk : lk[0].toUpperCase() + lk.slice(1); } else { w = 'Liniște'; k = 'Stai ascuns'; sub = 'Niciun căutător cu semnal'; }
       if (zoneOut) warn = 'Ești în afara zonei de joc.'; else if (ME.ev.some(e => e.k === 'm' && e.u > now())) warn = 'Te-ai mișcat. Căutătorii îți văd zona.';
     }
   } else {

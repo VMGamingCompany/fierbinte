@@ -58,7 +58,7 @@
       const { state: s, phase, pos, role } = this.ctx(), now = Date.now(), dt = (now - this.last) / 1000; this.last = now;
       if (!s) return;
       const br = role === 'h' ? 's' : 'h';
-      const m = { k: 'p', id: 'bot', n: 'Mașina fantomă', r: br, j: 1e15, t: now, a: 5, sv: s.rev, rd: s.round, z: true, v: 6 };
+      const m = { k: 'p', id: 'bot', n: 'Mașina fantomă', r: br, j: 1e15, t: now, a: 5, sv: s.rev, rd: s.round, z: true, v: 7 };
       if (this.round !== s.start) { this.round = s.start; this.f = null; this.p = null; this.e = []; this.help = now; }
       if (s.start && s.zone) {
         const c = G.zoneCenter(s.zone), r = G.zoneRadius(s.zone);
@@ -71,10 +71,10 @@
           }
           // răspunde la căutare și mai dă câte un indiciu, ca un jucător adevărat
           if (phase === 'seeking' && !this.f) {
-            const ring = (k, r, ms) => this.e.push({ i: 'b' + now + k, k, c: G.move(this.p, Math.random() * r * .6, Math.random() * 360), r, u: now + ms });
+            const ring = (k, r, ms) => this.e.push({ i: 'b' + now + k, k, c: G.move(this.p, r * (k === 'h' ? .35 + .55 * Math.sqrt(Math.random()) : .6 * Math.random()), Math.random() * 360), r, u: now + ms });
             this.e = this.e.filter(x => x.u > now);
             if (this.me && this.me.sc && this.me.sc !== this.sc) { this.sc = this.me.sc; ring('r', 100, 10000); }
-            if (s.help && now - Math.max(this.help, s.hideEnd) > s.help * 60000) { this.help = now; ring('h', 150, 30000); }
+            if (s.help && now - Math.max(this.help, s.hideEnd) > s.help * 60000) { this.help = now; ring('h', 300, 30000); }
             if (this.e.length) m.e = this.e;
           }
           if (this.f) m.f = this.f;
