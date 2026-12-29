@@ -93,6 +93,7 @@ function onMsg(m) {
   if (m.k === 'f') return onPic(m);
   if (m.k !== 'p') return;
   if (m.x) { const p = peers.get(m.id); peers.delete(m.id); if (p) toast(p.n + ' a ieșit.'); if (S && S.host === m.id && !m.w) heir(); dropOut(m.id); soon(); return; }
+  if (+m.v > CFG.v) checkVer(60000);
   const isNew = !peers.has(m.id), before = peers.get(m.id);
   if (peers.size > 30 && isNew || S && S.out && S.out[m.id] > (+m.j || 0)) return;
   const p = { id: m.id, n: String(m.n || 'Mașină').slice(0, 18), r: m.r === 'h' ? 'h' : 's', j: +m.j || 0, a: Number.isFinite(m.a) ? m.a : null, g: G.isPt(m.g) ? m.g : null, w: m.w ? 1 : 0, v: +m.v || 0, h: Number.isFinite(m.h) ? m.h : 0, sc: +m.sc || 0, e: Array.isArray(m.e) ? m.e.slice(0, 6).filter(G.validEv) : [], cl: m.cl, b: Math.min(20, Math.max(0, m.b | 0)), sv: m.sv, rd: m.rd, dd: null, f: null, at };
@@ -127,8 +128,8 @@ let dirty = false, lastSend = 0, bg = false; // bg: aplicația Android merge în
 // Poziția celui ascuns NU pleacă de pe telefonul lui cât timp e căutat. El primește poziția căutătorilor,
 // calculează distanța și trimite înapoi doar metrii.
 function pulseSend(quit) {
-  if (!net || !S && !quit) { if (net) net.send({ k: 'p', n: ME.name, r: ME.role, j: ME.joined, t: now(), sv: 0, v: 9 }); return; }
-  const f = ph(), m = { k: 'p', v: 9, n: ME.name, r: ME.role, j: ME.joined, t: now(), sv: S.rev, rd: S.round, a: gps.acc && fresh() ? Math.round(gps.acc) : null };
+  if (!net || !S && !quit) { if (net) net.send({ k: 'p', n: ME.name, r: ME.role, j: ME.joined, t: now(), sv: 0, v: 10 }); return; }
+  const f = ph(), m = { k: 'p', v: 10, n: ME.name, r: ME.role, j: ME.joined, t: now(), sv: S.rev, rd: S.round, a: gps.acc && fresh() ? Math.round(gps.acc) : null };
   if (quit) m.x = 1;
   if (document.visibilityState === 'hidden') m.w = 1;
   if (gps.pos && S.zone) m.z = G.inZone(gps.pos, zoneNow());
@@ -232,7 +233,7 @@ function stopGps() { if (NATIVE) return NATIVE.track(false); if (watch != null) 
 // Întoarcerea în joc după WhatsApp, apel sau ecran stins: GPS-ul, legătura și ecranul pornesc la loc, fără să ieși din cameră.
 let goneAt = 0;
 function back() {
-  if (!net) return; const away = Date.now() - goneAt;
+  checkVer(); if (!net) return; const away = Date.now() - goneAt;
   keepAwake(); try { ac && ac.resume(); } catch (e) { }
   if (!NATIVE && !sim.on) { stopGps(); }
   startGps(); if (goneAt) net.kick(away > 4000 && !NATIVE || Date.now() - (net.last || 0) > 10000 && peers.size > 0);
@@ -593,7 +594,7 @@ function sheet(title, items) {
 const giveHost = p => ask(p.n + ' devine gazda camerei?', 'Da', 'Nu', () => { if (isHost() && peers.has(p.id)) { setState({ host: p.id }); toast(p.n + ' e gazda acum.'); } });
 $('players').onclick = e => {
   const b = e.target.closest('.rb'), p = b && peers.get(b.dataset.i); if (!p || !isHost()) return;
-  sheet(p.n, [[p.r === 'h' ? 'Pune-l să caute' : 'Pune-l să se ascundă', () => setState({ asg: giveRoles({ [p.id]: p.r === 'h' ? 's' : 'h' }) })], ['Fă-l gazdă', () => giveHost(p)],
+  sheet(p.n, [...(p.v < 10 && alive(p) ? [['Trimite-i linkul de actualizare', sendInst]] : []), [p.r === 'h' ? 'Pune-l să caute' : 'Pune-l să se ascundă', () => setState({ asg: giveRoles({ [p.id]: p.r === 'h' ? 's' : 'h' }) })], ['Fă-l gazdă', () => giveHost(p)],
     ['Scoate-l din cameră', () => ask('Îl scoți pe ' + p.n + ' din cameră?', 'Îl scot', 'Nu', () => { peers.delete(p.id); setState({ out: { ...S.out, [p.id]: now() } }); dropOut(p.id); })]]);
 };
 $('hostRow').onclick = () => { $('odlg').close(); if (!isHost()) return toast('Doar gazda poate da rolul mai departe.'); const h = heirs(); if (!h.length) return toast('Nu mai e nimeni în cameră.'); sheet('Cui dai rolul de gazdă?', h.map(p => [p.n + (alive(p) ? '' : ', în așteptare'), () => giveHost(p)])); };
@@ -801,7 +802,7 @@ function lobby(f) {
   if (S && isHost() && !S.zone && gps.pos && fresh() && gps.acc < 60) return setState({ zone: { c: gps.pos.map(x => +x.toFixed(6)), r: 2000 } });
   $('codeBig').textContent = code; $('invite').hidden = solo; seg('role', ME.role);
   const h = isHost(), li = (p, me) => {
-    const gp = me ? (gps.pos && fresh() ? Math.round(gps.acc) : null) : p.a, off = !me && !alive(p), old = !me && p.id !== 'bot' && p.v < 9 && !off;
+    const gp = me ? (gps.pos && fresh() ? Math.round(gps.acc) : null) : p.a, off = !me && !alive(p), old = !me && p.id !== 'bot' && p.v < 10 && !off;
     return `<li>${plate(colorOf(p.id), p.n)}<small>${p.r === 'h' ? 'Se ascunde' : 'Caută'}${me ? ', tu' : ''}${S && S.host === p.id ? ', gazdă' : ''}${old ? ', versiune veche: să actualizeze' : ''}</small>${!me && h && !solo ? `<button class="rb" data-i="${esc(p.id)}">Opțiuni</button>` : ''}<span class="r ${off || gp == null || gp > 40 ? 'bad' : ''}">${off ? 'În așteptare' : gp == null ? 'Fără GPS' : 'GPS ±' + gp + ' m'}</span></li>`;
   };
   const ps = [...peers.values()].sort((a, b) => a.j - b.j); morph($('players'), li({ id: ME.id, n: ME.name, r: ME.role }, true) + ps.map(p => li(p)).join(''));
@@ -909,19 +910,49 @@ if (DEMO) { $('create').textContent = 'Joacă demonstrația'; $('solo').hidden =
 setBig(big);
 // dacă telefonul a închis pagina cât erai plecat, intri singur înapoi în aceeași cameră, cu același rol
 { const r = kept(), h = G.cleanCode(decodeURIComponent(location.hash.slice(1))); if (r && !DEMO && ME.name && (!h || h === r.code)) rejoin(r); else render(); }
-// aplicația verifică dacă site-ul are versiunea nouă; abia atunci pune link și cod QR în invitații
-if (APP && CFG.site) fetch(CFG.site + 'versiune.json', { cache: 'no-store' }).then(r => r.json()).then(v => { siteOk = v.joc === 'fierbinte' && v.v >= 3; $('sharegame').hidden = !siteOk; if (siteOk && net && !solo) drawQR(); if (v.v > CFG.v) { $('homeErr').textContent = 'A apărut o versiune nouă. Instaleaz-o peste cea de acum.'; const a = $('apk'); a.removeAttribute('download'); a.href = CFG.site + CFG.apk; a.querySelector('span').textContent = 'Descarcă versiunea nouă'; a.hidden = false; } }).catch(() => { });
+// ---------- versiunea nouă ----------
+// Și aplicația, și pagina se uită pe site la versiune.json: la pornire, la revenirea în joc și când în cameră e cineva cu o versiune mai nouă.
+let latest = null, verT = 0;
+const stale = () => !!latest && (latest.v > CFG.v || latest.b > (CFG.b || 0));
+function checkVer(gap = 300000) {
+  if (DEMO || Date.now() - verT < gap) return; verT = Date.now();
+  fetch((APP ? CFG.site : '') + 'versiune.json?t=' + verT, { cache: 'no-store' }).then(r => r.json()).then(v => {
+    if (v.joc !== 'fierbinte') return; latest = { v: +v.v || 0, b: +v.b || 0, n: String(v.nume || '') };
+    if (APP) { siteOk = true; $('sharegame').hidden = false; if (net && !solo) drawQR(); }
+    drawVer();
+  }).catch(() => { });
+}
+function drawVer() {
+  const o = stale(); $$('.upd').forEach(e => { e.hidden = !o; e.querySelector('p').textContent = `Ai o versiune veche${CFG.nume ? ', ' + CFG.nume : ''}. ${latest && latest.n ? 'A apărut ' + latest.n + '.' : 'A apărut una nouă.'}`; });
+  $$('.ver').forEach(e => e.textContent = CFG.nume || ''); $('instV').textContent = !APP ? (latest && latest.n || CFG.nume ? 'Cea mai nouă versiune e ' + (latest && latest.n || CFG.nume) + '.' : '') : o ? `Ai versiunea ${CFG.nume}. Cea nouă e ${latest.n}.` : latest ? `Ai ultima versiune, ${CFG.nume}.` : `Ai versiunea ${CFG.nume}.`;
+  $('apk').href = (APP ? CFG.site : '') + (CFG.apk || '') + '?b=' + ((latest && latest.b) || CFG.b || 0);
+}
+// pe site ajunge o reîncărcare; în aplicație trebuie descărcat fișierul nou
+$$('.updb').forEach(b => b.onclick = () => APP ? openPage('inst', b) : (save(), location.reload()));
+const instLink = () => (site() || CFG.site || '') + '?instalare', sendInst = () => shareText('Fierbinte', 'Ai nevoie de ultima versiune a jocului Fierbinte. Aici o descarci și vezi pașii:', instLink());
+$('instShare').onclick = sendInst;
+$$('.addr').forEach(e => e.textContent = String(CFG.site || '').replace(/^https:\/\/|\/$/g, ''));
+const osPick = v => { seg('osSeg', v); $$('.os').forEach(e => e.hidden = e.dataset.os !== v); $('apk').hidden = v === 'ios' || !CFG.apk; };
+$('osSeg').onclick = e => { const b = e.target.closest('button'); if (b) osPick(b.dataset.v); };
+{ // pornim direct pe telefonul celui care se uită
+  const ua = navigator.userAgent, by = m => /SM-|Samsung/i.test(m) ? 'sam' : /Redmi|POCO|Xiaomi|\bMi\b|\b2\d{3}[\dA-Z]{5,}/i.test(m) ? 'xia' : '';
+  osPick(/iPhone|iPad/.test(ua) ? 'ios' : by(ua) || (/Android/.test(ua) ? 'and' : 'sam'));
+  if (/Android/.test(ua) && !by(ua) && navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(['model']).then(x => by(x.model || '') && osPick(by(x.model))).catch(() => { });
+}
+drawVer(); checkVer(0);
 $('sharegame').hidden = !!APP || DEMO; addEventListener('load', () => setTimeout(() => DEMO || loadJs('vendor/mqtt.min.js').catch(() => { }), 300)); $('sharegame').onclick = () => shareText('Fierbinte', 'Hai la ascunselea cu mașinile! Instalează jocul de aici:', site());
 // instalare
 let inst = null; const standalone = APP || matchMedia('(display-mode:standalone)').matches || navigator.standalone, ios = /iPhone|iPad/.test(navigator.userAgent), droid = /Android/.test(navigator.userAgent);
-const got = !!standalone || DEMO; $('iosTip').hidden = got || droid; $('iosTip').open = ios; $('apk').hidden = got || !droid || !CFG.apk; $('apk').href = CFG.apk || '#';
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; $('install').hidden = droid && !!CFG.apk; }); $('install').onclick = async () => { if (!inst) return; inst.prompt(); await inst.userChoice; inst = null; $('install').hidden = true; };
-// pagina „Cum se joacă”: se deschide din orice ecran, jocul merge mai departe dedesubt
-let howFrom = null;
-$$('.howb').forEach(b => b.onclick = () => { if ($('odlg').open) $('odlg').close(); howFrom = b; $('how').hidden = false; $('how').scrollTop = 0; $('howX').focus({ preventScroll: true }); document.documentElement.style.overflow = 'hidden'; });
-$('howX').onclick = () => { $('how').hidden = true; document.documentElement.style.overflow = ''; if (howFrom && howFrom.offsetParent) howFrom.focus({ preventScroll: true }); };
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('how').hidden && !$('dlg').open) $('howX').click(); });
+// paginile întregi („Cum se joacă”, „Instalare”): se deschid din orice ecran, jocul merge mai departe dedesubt
+let pageFrom = null;
+const pageOn = () => $$('.full').find(e => !e.hidden);
+function openPage(id, from) { const e = $(id); if ($('odlg').open) $('odlg').close(); const o = pageOn(); if (o) o.hidden = true; pageFrom = from || null; e.hidden = false; e.scrollTop = 0; e.querySelector('.fullX').focus({ preventScroll: true }); document.documentElement.style.overflow = 'hidden'; if (id === 'inst') checkVer(30000); }
+function closePage() { const e = pageOn(); if (!e) return; e.hidden = true; document.documentElement.style.overflow = ''; if (pageFrom && pageFrom.offsetParent) pageFrom.focus({ preventScroll: true }); }
+$$('.pgb').forEach(b => b.onclick = () => openPage(b.dataset.pg, b)); $$('.fullX').forEach(b => b.onclick = closePage);
+addEventListener('keydown', e => { if (e.key === 'Escape' && pageOn() && !$('dlg').open) closePage(); });
+if (/[?&]instalare\b/.test(location.search)) { openPage('inst'); try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { } }
 // butonul Înapoi din Android
-window.fbBack = () => { if ($('dlg').open) { $('dlgN').click(); return 'stay'; } if (!$('how').hidden) { $('howX').click(); return 'stay'; } if (placing) { placing = false; render(); return 'stay'; } for (const d of ['pdlg', 'fdlg', 'tdlg', 'sheet', 'qdlg', 'odlg']) if ($(d).open) { $(d).close(); return 'stay'; } if (!$('zone').hidden) { $('zone').hidden = true; return 'stay'; } if (!net) return 'exit'; const b = $$('.leave').find(x => x.offsetParent); b && b.click(); return 'stay'; };
+window.fbBack = () => { if ($('dlg').open) { $('dlgN').click(); return 'stay'; } if (pageOn()) { closePage(); return 'stay'; } if (placing) { placing = false; render(); return 'stay'; } for (const d of ['pdlg', 'fdlg', 'tdlg', 'sheet', 'qdlg', 'odlg']) if ($(d).open) { $(d).close(); return 'stay'; } if (!$('zone').hidden) { $('zone').hidden = true; return 'stay'; } if (!net) return 'exit'; const b = $$('.leave').find(x => x.offsetParent); b && b.click(); return 'stay'; };
 if ('serviceWorker' in navigator && !APP && !DEMO && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
 }

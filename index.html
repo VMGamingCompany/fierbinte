@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/192.png">
 <link rel="apple-touch-icon" href="icons/192.png">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body data-screen="home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol><symbol id="i-go" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol><symbol id="i-qr" viewBox="0 0 24 24"><rect width="5" height="5" x="3" y="3" rx="1" /> <rect width="5" height="5" x="16" y="3" rx="1" /> <rect width="5" height="5" x="3" y="16" rx="1" /> <path d="M21 16h-3a2 2 0 0 0-2 2v3" /> <path d="M21 21v.01" /> <path d="M12 7v3a2 2 0 0 1-2 2H7" /> <path d="M3 12h.01" /> <path d="M12 3h.01" /> <path d="M12 16v.01" /> <path d="M16 12h1" /> <path d="M21 12v.01" /> <path d="M12 21v-1" /></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M12 2v13" /> <path d="m16 6-4-4-4 4" /> <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /></symbol><symbol id="i-set" viewBox="0 0 24 24"><path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" /></symbol><symbol id="i-loc" viewBox="0 0 24 24"><line x1="2" x2="5" y1="12" y2="12" /> <line x1="19" x2="22" y1="12" y2="12" /> <line x1="12" x2="12" y1="2" y2="5" /> <line x1="12" x2="12" y1="19" y2="22" /> <circle cx="12" cy="12" r="7" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-zone" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2" /> <path d="M17 3h2a2 2 0 0 1 2 2v2" /> <path d="M21 17v2a2 2 0 0 1-2 2h-2" /> <path d="M7 21H5a2 2 0 0 1-2-2v-2" /></symbol><symbol id="i-ok" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol></svg>
@@ -22,6 +22,7 @@
   <div class="wrap">
     <h1>Fierbinte</h1>
     <p class="lead">De-a v-ați ascunselea, cu mașinile. Radarul îți spune cât de aproape ești, nu unde e cel ascuns.</p>
+    <div class="upd" hidden><p></p><button class="btn sign updb">Actualizează</button></div>
     <button id="resume" class="btn sign" hidden></button>
     <label for="name">Numele mașinii</label>
     <div class="plate big"><i></i><input id="name" maxlength="18" placeholder="Numele" autocomplete="nickname" autocapitalize="characters" spellcheck="false" enterkeyhint="done"></div>
@@ -29,11 +30,10 @@
     <form id="joinf" class="row"><input id="code" maxlength="6" aria-label="Codul camerei" placeholder="Cod primit" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="go"><button class="btn">Intră</button></form>
     <p id="homeErr" class="err" role="alert"></p>
     <div class="list">
-      <button class="srow howb"><span>Cum se joacă</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button>
+      <button class="srow pgb" data-pg="how"><span>Cum se joacă</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button>
       <button id="solo" class="srow"><span>Antrenament singur</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button>
       <button id="install" class="srow" hidden><span>Pune jocul pe telefon</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button>
-      <a id="apk" class="srow" download hidden><span>Descarcă pentru Android</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></a>
-      <details id="iosTip"><summary class="srow"><span>Instalare pe iPhone</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></summary><ol><li>Deschide pagina în Safari.</li><li>Apasă Partajează, pătratul cu săgeată în sus.</li><li>Alege „Adaugă pe ecranul principal”.</li><li>Pornește jocul de pe iconiță și dă voie la locație.</li></ol></details>
+      <button class="srow pgb" data-pg="inst"><span>Instalare și actualizare</span><b class="ver"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button>
       <button id="sharegame" class="srow"><span>Trimite jocul prietenilor</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button>
     </div>
     <p class="note">Un telefon de mașină, cu ecranul aprins. Șoferul ascultă, pasagerul se uită pe ecran. Respectați regulile de circulație și parcați numai unde e voie.</p>
@@ -44,6 +44,7 @@
 <main id="lobby" class="screen">
   <header class="bar"><button class="iconb leave" aria-label="Ieși din cameră"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button><span class="net" role="status"></span></header>
   <div class="wrap">
+    <div class="upd" hidden><p></p><button class="btn sign updb">Actualizează</button></div>
     <section id="invite"><p class="cap">Codul camerei</p>
       <div class="plate big"><i></i><strong id="codeBig"></strong></div>
       <div class="row"><button id="share" class="btn grow"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>Trimite codul</button><button id="qrBtn" class="btn"><svg class="ic" aria-hidden="true"><use href="#i-qr"/></svg>Cod QR</button></div></section>
@@ -53,7 +54,7 @@
     <section><h2>Reguli</h2><div class="list" id="settings">
       <button id="zoneBtn" class="srow"><span>Zona de joc</span><b id="zoneTxt"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button>
       <button id="hide" class="srow"><span>Ascundere</span><b id="v-hide"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="seek" class="srow"><span>Căutare</span><b id="v-seek"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="inf" class="srow"><span>Cine e găsit</span><b id="v-inf"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="diff" class="srow"><span>Radar</span><b id="v-diff"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="hint" class="srow"><span>Direcție automată</span><b id="v-hint"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="help" class="srow"><span>Indiciu dat de cel ascuns</span><b id="v-help"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="dec" class="srow"><span>Momeală</span><b id="v-dec"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="scan" class="srow"><span>Căutare pe hartă</span><b id="v-scan"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="see" class="srow"><span>Cel ascuns vede căutătorul</span><b id="v-see"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="pic" class="srow"><span>Poză ca indiciu</span><b id="v-pic"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="shr" class="srow"><span>Zona se micșorează</span><b id="v-shr"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="mv" class="srow"><span>Cine se mișcă</span><b id="v-mv"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button>
-    </div><button class="srow howb"><span>Ce înseamnă fiecare?</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button></section>
+    </div><button class="srow pgb" data-pg="how"><span>Ce înseamnă fiecare?</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button></section>
   </div>
   <footer class="foot"><p id="why" role="status"></p><button id="start" class="btn sign">Pornește jocul</button><button id="take1" class="btn take" hidden>Preia rolul de gazdă</button></footer>
 </main>
@@ -101,8 +102,8 @@
 </div>
 
 <!-- CUM SE JOACĂ -->
-<section id="how" role="dialog" aria-modal="true" aria-labelledby="howT" hidden>
-  <header class="bar"><button id="howX" class="iconb" aria-label="Închide"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+<section id="how" class="full" role="dialog" aria-modal="true" aria-labelledby="howT" hidden>
+  <header class="bar"><button class="iconb fullX" aria-label="Închide"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></header>
   <div class="wrap">
     <h1 id="howT">Cum se joacă</h1>
     <p>Unii își ascund mașina, ceilalți îi caută. Căutătorii nu văd pe hartă unde sunt cei ascunși. Radarul le spune doar dacă e rece sau cald, iar bipurile se îndesesc când se apropie.</p>
@@ -129,23 +130,42 @@
   </div>
 </section>
 
+<!-- INSTALARE ȘI ACTUALIZARE -->
+<section id="inst" class="full" role="dialog" aria-modal="true" aria-labelledby="instT" hidden>
+  <header class="bar"><button class="iconb fullX" aria-label="Închide"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+  <div class="wrap">
+    <h1 id="instT">Instalare și actualizare</h1>
+    <p id="instV" role="status"></p>
+    <p>Ce telefon ai?</p>
+    <div class="seg" id="osSeg"><button data-v="sam">Samsung</button><button data-v="xia">Xiaomi</button><button data-v="and">Alt Android</button><button data-v="ios">iPhone</button></div>
+    <a id="apk" class="btn sign">Descarcă pentru Android</a>
+    <div class="os" data-os="sam"><ol><li>Apasă „Descarcă pentru Android”. Dacă browserul te avertizează, alege să păstrezi fișierul.</li><li>Deschide <b>fierbinte.apk</b> din notificare sau din Fișierele mele, la Descărcări.</li><li>Dacă telefonul cere voie să instaleze din browser, apasă Setări, pornește permisiunea și întoarce-te.</li><li>Apasă „Instalează” sau „Actualizează”.</li><li>La prima pornire dă voie la locația exactă și la notificări. Apoi în Setări &gt; Aplicații &gt; Fierbinte &gt; Baterie alege „Nerestricționat”, ca jocul să meargă și în fundal.</li></ol><h2>Dacă instalarea e blocată</h2><p>Setări &gt; Securitate și confidențialitate &gt; Auto Blocker (pe unele telefoane „Blocare automată”). Oprește-l, instalează jocul, apoi <b>pornește-l la loc</b>.</p><p class="note">Instalezi peste aplicația veche, fără s-o ștergi. Numele și regulile tale rămân.</p></div>
+    <div class="os" data-os="xia"><ol><li>Apasă „Descarcă pentru Android”. Dacă browserul te avertizează, alege să păstrezi fișierul.</li><li>Deschide <b>fierbinte.apk</b> din notificare sau din aplicația Fișiere, la Descărcări.</li><li>Dacă telefonul cere voie să instaleze din browser, apasă Setări, pornește permisiunea și întoarce-te. Uneori trebuie să aștepți câteva secunde până se activează butonul.</li><li>Apasă „Instalează” sau „Actualizează”.</li><li>La prima pornire dă voie la locația exactă și la notificări. Apoi în Setări &gt; Aplicații &gt; Fierbinte, la economisirea bateriei, alege „Fără restricții”, ca jocul să meargă și în fundal.</li></ol><h2>Dacă instalarea e blocată</h2><p>Caută în Setări „surse necunoscute” și dă voie browserului din care ai descărcat jocul.</p><p class="note">Instalezi peste aplicația veche, fără s-o ștergi. Numele și regulile tale rămân.</p></div>
+    <div class="os" data-os="and"><ol><li>Apasă „Descarcă pentru Android”. Dacă browserul te avertizează, alege să păstrezi fișierul.</li><li>Deschide <b>fierbinte.apk</b> din notificare sau din aplicația Fișiere, la Descărcări.</li><li>Dacă telefonul cere voie să instaleze din browser, apasă Setări, pornește permisiunea și întoarce-te.</li><li>Apasă „Instalează” sau „Actualizează”.</li><li>La prima pornire dă voie la locația exactă și la notificări. Apoi în Setări &gt; Aplicații &gt; Fierbinte &gt; Baterie alege varianta fără restricții, ca jocul să meargă și în fundal.</li></ol><h2>Dacă instalarea e blocată</h2><p>Caută în Setări „aplicații necunoscute” și dă voie browserului din care ai descărcat jocul.</p><p class="note">Instalezi peste aplicația veche, fără s-o ștergi. Numele și regulile tale rămân.</p></div>
+    <div class="os" data-os="ios"><h2>Prima instalare</h2><ol><li>Deschide în Safari adresa <b class="addr"></b></li><li>Apasă Partajează, pătratul cu săgeată în sus.</li><li>Alege „Adaugă pe ecranul principal”.</li><li>Pornește jocul de pe iconiță și dă voie la locația exactă.</li></ol>
+      <h2>Actualizare</h2><p>Nu ai nimic de descărcat. Închide jocul de tot: glisează de jos în sus, ține puțin, apoi aruncă jocul în sus. Când îl deschizi din nou, vine versiunea nouă.</p></div>
+    <button id="instShare" class="btn"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>Trimite pagina asta altcuiva</button>
+    <p class="note">Descarcă jocul numai de la adresa <b class="addr"></b></p>
+  </div>
+</section>
+
 <dialog id="dlg"><p id="dlgT"></p><div class="row"><button id="dlgN" class="btn grow"></button><button id="dlgY" class="btn sign grow"></button></div></dialog>
 <dialog id="fdlg"><p id="fT"></p><ul id="flist" class="players"></ul><button id="fclose" class="btn">Închide</button></dialog>
 <dialog id="sheet"><p id="shT"></p><div id="shL" class="list"></div><p id="shN" class="note"></p><button id="shX" class="btn">Închide</button></dialog>
 <dialog id="pdlg"><p id="pT"></p><img id="pImg" alt="Poza trimisă de cel ascuns"><div class="row"><button id="pN" class="btn grow"></button><button id="pY" class="btn sign grow">Trimit poza</button></div></dialog>
 <input id="cam" type="file" accept="image/*" capture="environment" hidden>
 <dialog id="qdlg"><p>Scanează ca să intri</p><div id="qr" role="img" aria-label="Cod QR pentru intrarea în cameră"></div><button id="qX" class="btn">Închide</button></dialog>
-<dialog id="odlg"><p>Sunet și aspect</p><div class="list"><button id="snd" class="srow sw" role="switch"><span>Bipuri</span><em></em></button><button id="voc" class="srow sw" role="switch"><span>Voce</span><em></em></button><button id="dim" class="srow sw" role="switch"><span>Ecran de noapte</span><em></em></button><button id="size" class="srow sw" role="switch"><span>Radar mare, hartă mică</span><em></em></button></div><button id="hostRow" class="srow"><span>Gazda camerei</span><b id="hostName"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button class="srow howb"><span>Cum se joacă</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="oX" class="btn">Închide</button></dialog>
+<dialog id="odlg"><p>Sunet și aspect</p><div class="list"><button id="snd" class="srow sw" role="switch"><span>Bipuri</span><em></em></button><button id="voc" class="srow sw" role="switch"><span>Voce</span><em></em></button><button id="dim" class="srow sw" role="switch"><span>Ecran de noapte</span><em></em></button><button id="size" class="srow sw" role="switch"><span>Radar mare, hartă mică</span><em></em></button></div><button id="hostRow" class="srow"><span>Gazda camerei</span><b id="hostName"></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button class="srow pgb" data-pg="how"><span>Cum se joacă</span><b></b><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></button><button id="oX" class="btn">Închide</button></dialog>
 <dialog id="tdlg"><form id="tform"><p id="tT"></p>
   <div class="step"><button type="button" id="tm" class="btn" aria-label="Mai puțin">−</button><input id="tv" type="number" inputmode="numeric" step="1" required aria-labelledby="tT"><button type="button" id="tp" class="btn" aria-label="Mai mult">+</button></div>
   <p id="tN" class="note"></p><div class="row"><button type="button" id="tc" class="btn grow">Renunță</button><button class="btn sign grow">Gata</button></div></form></dialog>
 <div id="toast" role="status"></div>
 
-<script src="config.js?v=11"></script>
-<script src="mapstyle.js?v=11"></script>
-<script src="game.js?v=11"></script>
-<script src="net.js?v=11"></script>
-<script src="map.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="config.js?v=12"></script>
+<script src="mapstyle.js?v=12"></script>
+<script src="game.js?v=12"></script>
+<script src="net.js?v=12"></script>
+<script src="map.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
