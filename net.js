@@ -58,7 +58,7 @@
       const { state: s, phase, pos, role } = this.ctx(), now = Date.now(), dt = (now - this.last) / 1000; this.last = now;
       if (!s) return;
       const br = role === 'h' ? 's' : 'h';
-      const m = { k: 'p', id: 'bot', n: 'Mașina fantomă', r: br, j: 1e15, t: now, a: 5, sv: s.rev, rd: s.round, z: true, v: 5 };
+      const m = { k: 'p', id: 'bot', n: 'Mașina fantomă', r: br, j: 1e15, t: now, a: 5, sv: s.rev, rd: s.round, z: true, v: 6 };
       if (this.round !== s.start) { this.round = s.start; this.f = null; this.p = null; this.e = []; this.help = now; }
       if (s.start && s.zone) {
         const c = G.zoneCenter(s.zone), r = G.zoneRadius(s.zone);

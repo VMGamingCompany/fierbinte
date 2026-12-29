@@ -120,8 +120,8 @@ let dirty = false, lastSend = 0, bg = false; // bg: aplicația Android merge în
 // Poziția celui ascuns NU pleacă de pe telefonul lui cât timp e căutat. El primește poziția căutătorilor,
 // calculează distanța și trimite înapoi doar metrii.
 function pulseSend(quit) {
-  if (!net || !S && !quit) { if (net) net.send({ k: 'p', n: ME.name, r: ME.role, j: ME.joined, t: now(), sv: 0, v: 5 }); return; }
-  const f = ph(), m = { k: 'p', v: 5, n: ME.name, r: ME.role, j: ME.joined, t: now(), sv: S.rev, rd: S.round, a: gps.acc && fresh() ? Math.round(gps.acc) : null };
+  if (!net || !S && !quit) { if (net) net.send({ k: 'p', n: ME.name, r: ME.role, j: ME.joined, t: now(), sv: 0, v: 6 }); return; }
+  const f = ph(), m = { k: 'p', v: 6, n: ME.name, r: ME.role, j: ME.joined, t: now(), sv: S.rev, rd: S.round, a: gps.acc && fresh() ? Math.round(gps.acc) : null };
   if (quit) m.x = 1;
   if (document.visibilityState === 'hidden') m.w = 1;
   if (gps.pos && S.zone) m.z = G.inZone(gps.pos, S.zone);
@@ -249,6 +249,13 @@ let offN = 0, grace = 0;
 // ---------- ajutoare: indiciu, momeală, căutare ----------
 // Cercul conține mereu mașina, dar nu e centrat pe ea.
 function addEv(k, rad, ms, at) { ME.ev.push({ i: ME.id + now(), k, c: (at || G.move(gps.pos, Math.random() * rad * .6, Math.random() * 360)).map(x => +x.toFixed(6)), r: rad, u: now() + ms }); pulseSend(); }
+// Indiciul e o zonă largă: mașina e undeva în cerc, niciodată lângă centru. Cât stai pe loc, cercul rămâne același,
+// altfel din mai multe indicii suprapuse s-ar afla locul exact.
+function hintZone() {
+  const rad = Math.round(Math.min(300, Math.max(150, G.zoneRadius(S.zone) / 2))), o = ME.cd.hz;
+  if (o && o.r === rad && G.dist(o.p, gps.pos) < 40) return o;
+  return ME.cd.hz = { p: gps.pos, r: rad, c: G.move(gps.pos, rad * (.35 + .55 * Math.sqrt(Math.random())), Math.random() * 360) };
+}
 const cdLeft = (k, m) => Math.max(0, (ME.cd[k] || 0) + m * 60000 - now());
 function answerScan(p) { // telefonul celui ascuns verifică singur că au trecut minutele
   const l = scans[p.id] || 0; if (!S.scan || p.sc <= l || now() - p.sc > 15000 || l && p.sc - l < S.scan * 60000 - 3000 || !gps.pos) return;
@@ -265,7 +272,7 @@ function newEv(e, p) {
 }
 const evs = () => { const o = []; if (!S) return o; const t = now(); for (const p of peers.values()) if (p.r === 'h' && p.rd === S.round && !live(p)) for (const e of p.e) if (e.u > t) o.push(e); if (ME.role === 'h' && !ME.found) for (const e of ME.ev) if (e.u > t) o.push(e); return o; };
 const waitTxt = ms => 'Mai ai de așteptat ' + G.fmtT(ms) + '.';
-function giveHint() { const l = cdLeft('help', S.help); if (l) return toast(waitTxt(l)); if (!gps.pos) return toast('Aștept GPS-ul.'); ask('Le arăți căutătorilor zona ta 30 de secunde?', 'Da, dau indiciu', 'Nu', () => { if (cdLeft('help', S.help)) return; ME.cd.help = now(); addEv('h', 150, 30000); toast('Căutătorii văd un cerc roșu în jurul tău.'); save(); render(); }); }
+function giveHint() { const l = cdLeft('help', S.help); if (l) return toast(waitTxt(l)); if (!gps.pos) return toast('Aștept GPS-ul.'); ask('Le arăți căutătorilor zona ta 30 de secunde?', 'Da, dau indiciu', 'Nu', () => { if (cdLeft('help', S.help)) return; ME.cd.help = now(); const z = hintZone(); addEv('h', z.r, 30000, z.c); toast('Căutătorii văd un cerc de ' + z.r + ' m. Ești undeva în el, nu în centru.'); save(); render(); }); }
 function decoy() {
   if (placing) { placing = false; return render(); }
   const l = cdLeft('dec', S.help); if (l) return toast(waitTxt(l)); if (!gps.pos) return toast('Aștept GPS-ul.');
@@ -375,7 +382,7 @@ const RULES = {
   inf: ['Ce face cel găsit?', [[1, 'Caută și el'], [0, 'Iese din rundă']]],
   diff: ['Cât arată radarul?', [[1, 'Ușor'], [2, 'Normal'], [3, 'Greu']], 'Ușor arată și metrii. Normal arată treapta și dacă te apropii. Greu arată doar treapta.'],
   hint: ['Cât de des vine un indiciu?', [[0, 'Niciodată'], [5, 'La 5 minute'], [10, 'La 10 minute']], 'Indiciul spune din ce parte vine căldura: nord, sud-est și așa mai departe.'],
-  help: ['Cât de des poate da un indiciu cel ascuns?', [[0, 'Niciodată'], [3, 'La 3 minute'], [5, 'La 5 minute'], [10, 'La 10 minute']], 'Apare un cerc roșu în jurul lui, timp de 30 de secunde. La fel de des poate pune și o momeală.'],
+  help: ['Cât de des poate da un indiciu cel ascuns?', [[0, 'Niciodată'], [3, 'La 3 minute'], [5, 'La 5 minute'], [10, 'La 10 minute']], 'Apare 30 de secunde un cerc roșu larg, cu raza de până la 300 m. Mașina e undeva în el, nu în centru. La fel de des poate pune și o momeală.'],
   dec: ['Cât de departe poate pune momeala?', [[0, 'Fără momeală'], [30, 'Până la 30 m'], [100, 'Până la 100 m'], [300, 'Până la 300 m']], 'O mașină falsă, fără nume, apare 30 de secunde pe harta căutătorilor. La 30 m arată aproape locul adevărat.'],
   scan: ['Cât de des pot căuta pe hartă?', [[0, 'Niciodată'], [3, 'La 3 minute'], [5, 'La 5 minute'], [10, 'La 10 minute']], 'Căutătorul vede 10 secunde câte un cerc în jurul celor ascunși.'],
   mv: ['Ce se întâmplă dacă cel ascuns se mișcă?', [[1, 'I se arată zona'], [0, 'Nimic']], 'Regula pornește de la 5 m. GPS-ul greșește și el câțiva metri, așa că în practică sare pe la 8-15 m.']
@@ -617,7 +624,7 @@ function lobby(f) {
   if (S && isHost() && !S.zone && gps.pos && fresh() && gps.acc < 60) return setState({ zone: { c: gps.pos.map(x => +x.toFixed(6)), r: 2000 } });
   $('codeBig').textContent = code; $('invite').hidden = solo; seg('role', ME.role);
   const h = isHost(), li = (p, me) => {
-    const gp = me ? (gps.pos && fresh() ? Math.round(gps.acc) : null) : p.a, off = !me && !alive(p), old = !me && p.id !== 'bot' && p.v < 5 && !off;
+    const gp = me ? (gps.pos && fresh() ? Math.round(gps.acc) : null) : p.a, off = !me && !alive(p), old = !me && p.id !== 'bot' && p.v < 6 && !off;
     return `<li>${plate(colorOf(p.id), p.n)}<small>${p.r === 'h' ? 'Se ascunde' : 'Caută'}${me ? ', tu' : ''}${S && S.host === p.id ? ', gazdă' : ''}${old ? ', versiune veche: să actualizeze' : ''}</small>${!me && h && !solo ? `<button class="rb" data-i="${esc(p.id)}">Opțiuni</button>` : ''}<span class="r ${off || gp == null || gp > 40 ? 'bad' : ''}">${off ? 'În așteptare' : gp == null ? 'Fără GPS' : 'GPS ±' + gp + ' m'}</span></li>`;
   };
   const ps = [...peers.values()].sort((a, b) => a.j - b.j); morph($('players'), li({ id: ME.id, n: ME.name, r: ME.role }, true) + ps.map(p => li(p)).join(''));
