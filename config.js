@@ -9,7 +9,7 @@ window.FIERBINTE = {
     'wss://test.mosquitto.org:8081/mqtt'
   ],
   vector: 'https://tiles.openfreemap.org',  // harta cu străzi
-  v: 10, b: 12, nume: '1.7.1',  // aceleași numere și în versiune.json; b e și versionCode la aplicația Android
+  v: 11, b: 13, nume: '1.8',  // aceleași numere și în versiune.json; b e și versionCode la aplicația Android
   site: 'https://vmgamingcompany.github.io/fierbinte/', // adresa site-ului; aplicația o folosește în invitații abia după ce acolo e urcată versiunea nouă
   apk: 'fierbinte.apk', // aplicația Android, pusă lângă pagină
   // rezervă, dacă harta de sus nu răspunde:

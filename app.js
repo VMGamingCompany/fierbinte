@@ -62,7 +62,7 @@ function setState(patch) { // doar gazda (sau cine preia rolul ei) schimbă star
 }
 function save() {
   if (!S || solo) return; saveT = Date.now();
-  store.set('room', { code, S, role: ME.role, found: ME.found, joined: ME.joined, lock: ME.lock, asg: ME.asg, cd: ME.cd, scan: ME.scan, bait: ME.bait, at: saveT, peers: [...peers.values()].map(p => ({ id: p.id, n: p.n, r: p.r, j: p.j })) });
+  store.set('room', { code, S, role: ME.role, found: ME.found, joined: ME.joined, lock: ME.lock, asg: ME.asg, cd: ME.cd, scan: ME.scan, bait: ME.bait, vault, at: saveT, peers: [...peers.values()].map(p => ({ id: p.id, n: p.n, r: p.r, j: p.j })) });
   if (trail.length && saveT - trailT > 15000) { trailT = saveT; store.set('trail', { k: S.start, t: trail }); }
 }
 let trailT = 0;
@@ -93,7 +93,7 @@ function onMsg(m) {
   if (m.k === 't') return onTrack(m);
   if (m.k === 'f') return onPic(m);
   if (m.k !== 'p') return;
-  if (m.x) { const p = peers.get(m.id); peers.delete(m.id); if (p) toast(p.n + ' a ieșit.'); if (S && S.host === m.id && !m.w) heir(); dropOut(m.id); soon(); return; }
+  if (m.x) { const p = peers.get(m.id); peers.delete(m.id); delete vault[m.id]; if (p) toast(p.n + ' a ieșit.'); if (S && S.host === m.id && !m.w) heir(); dropOut(m.id); soon(); return; }
   if (+m.v > CFG.v) checkVer(60000);
   const isNew = !peers.has(m.id), before = peers.get(m.id);
   if (peers.size > 30 && isNew || S && S.out && S.out[m.id] > (+m.j || 0)) return;
@@ -101,11 +101,12 @@ function onMsg(m) {
   const d = m.dd && m.dd[ME.id]; if (Array.isArray(d) && Number.isFinite(d[0]) && d[0] >= 0) p.dd = d;
   if (m.f && Number.isFinite(m.f.at)) p.f = { at: m.f.at, by: String(m.f.by || '').slice(0, 18), bi: String(m.f.bi || '').slice(0, 16) };
   peers.set(m.id, p);
+  if (p.r === 'h' && S && p.rd === S.round && G.isPt(m.l)) vault[p.id] = { p: m.l, a: p.a || 10, rd: p.rd, at };
   // toate telefoanele merg după ceasul gazdei
   if (S && m.id === S.host && Number.isFinite(m.t) && !solo) { offs.push(m.t - at); if (offs.length > 12) offs.shift(); offset = Math.max(...offs); }
   if (isNew && S && net) { pulseSend(); if (!solo) toast(p.n + ' a intrat.'); }
   if (S && !solo && (isNew || before.w && !p.w)) setTimeout(resend, 1500); // cine revine primește traseul și poza
-  if (before && S && !solo && before.w !== p.w) toast(p.n + (p.w ? ' e în așteptare.' : ' s-a întors.'));
+  if (before && S && !solo && before.w !== p.w) toast(p.n + (!p.w ? ' s-a întors.' : hunting() && vault[p.id] && ph() === 'seeking' && !foundIds().has(p.id) ? ' e în așteptare. Radarul merge mai departe.' : ' e în așteptare.'));
   if (S && isHost() && p.f && p.rd === S.round && S.start && !(S.fnd || {})[p.id]) setState({ fnd: { ...S.fnd, [p.id]: p.f } }); // reținem cine a fost găsit, chiar dacă telefonul lui dispare
   // cine are starea veche o primește pe cea nouă
   if (S && !solo && (m.sv || 0) < S.rev && (isHost() || Math.random() < .3)) net.send({ k: 's', s: S, t: now() });
@@ -126,11 +127,11 @@ function onMsg(m) {
 let soonT = 0; const soon = () => { if (!soonT) soonT = setTimeout(() => { soonT = 0; render(); }, 90); };
 let dirty = false, lastSend = 0, bg = false; // bg: aplicația Android merge în fundal
 
-// Poziția celui ascuns NU pleacă de pe telefonul lui cât timp e căutat. El primește poziția căutătorilor,
-// calculează distanța și trimite înapoi doar metrii.
+// Cel ascuns primește poziția căutătorilor, calculează distanța și trimite înapoi metrii.
+// Lasă și locul lui (m.l), criptat ca restul, ca radarul să meargă și cât e plecat din joc. Vezi standIn().
 function pulseSend(quit) {
-  if (!net || !S && !quit) { if (net) net.send({ k: 'p', n: ME.name, r: ME.role, j: ME.joined, t: now(), sv: 0, v: 10 }); return; }
-  const f = ph(), m = { k: 'p', v: 10, n: ME.name, r: ME.role, j: ME.joined, t: now(), sv: S.rev, rd: S.round, a: gps.acc && fresh() ? Math.round(gps.acc) : null };
+  if (!net || !S && !quit) { if (net) net.send({ k: 'p', n: ME.name, r: ME.role, j: ME.joined, t: now(), sv: 0, v: 11 }); return; }
+  const f = ph(), m = { k: 'p', v: 11, n: ME.name, r: ME.role, j: ME.joined, t: now(), sv: S.rev, rd: S.round, a: gps.acc && fresh() ? Math.round(gps.acc) : null };
   if (quit) m.x = 1;
   if (document.visibilityState === 'hidden') m.w = 1;
   if (gps.pos && S.zone) m.z = G.inZone(gps.pos, zoneNow());
@@ -141,6 +142,7 @@ function pulseSend(quit) {
     if (ME.found) m.f = ME.found;
     if (ME.bait) m.b = ME.bait;
     if (f === 'seeking') { ME.ev = ME.ev.filter(e => e.u > now()); if (ME.ev.length) m.e = ME.ev; }
+    if ((f === 'hiding' || f === 'seeking') && gps.pos && !ME.found) m.l = gps.pos.map(x => +x.toFixed(6));
     if (f === 'done' && gps.pos) m.g = (ME.lock || gps.pos).map(x => +x.toFixed(6)); // la final arătăm unde am fost
     if (f === 'seeking' && gps.pos && !ME.found) {
       m.dd = {};
@@ -167,6 +169,32 @@ function onDist(p) {
   r.l = G.level(r.d, G.zoneRadius(S.zone), r.l);
   r.t = r.tr.push(r.d, Date.now(), (gps.acc || 0) * .6);
 }
+// ---------- locul păstrat ----------
+// Cel ascuns a intrat în WhatsApp, i s-a stins ecranul sau nu are semnal: telefonul lui nu mai răspunde, așa că fiecare
+// căutător își calculează singur distanța până la ultimul lui loc. Locul nu se desenează nicăieri, nici în mesaje.
+const vault = {};
+const hash = t => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; h = Math.imul(h, 1540483477); return ((h ^ h >>> 15) >>> 0) / 4294967296; };
+function standRing(p, q, k, rad, until, n) { // același cerc pe toate telefoanele: deplasarea vine din id și număr, nu din zaruri
+  const i = p.id + k + n; if (until <= now()) return;
+  if (!p.e.some(x => x.i === i)) p.e = [...p.e.filter(x => x.u > now()), { i, k, c: G.move(q.p, rad * (.2 + .4 * hash(i)), 360 * hash('b' + i)), r: rad, u: until }];
+  newEv(p.e.find(x => x.i === i), p);
+}
+function standIn() {
+  if (!S || solo || ph() !== 'seeking') return;
+  if (claim && claim.until > Date.now() && isHost() && awayFound(claim.id, ME.name, ME.id)) claim = null;
+  const fd = foundIds();
+  for (const h of hiders()) {
+    const q = vault[h.id], p = peers.get(h.id); if (!q || !p || h.id === ME.id || q.rd !== S.round || fd.has(h.id)) continue;
+    const off = !alive(p); if (!off && Date.now() - q.at < 6000) { q.out = 0; continue; }
+    if (hunting() && gps.pos && fresh() && Date.now() - (q.t || 0) > 1100) { q.t = Date.now(); onDist({ id: h.id, dd: [Math.round(G.dist(q.p, gps.pos)), q.a, hintFor(S, now(), gps.pos, q.p)] }); }
+    if (!off) continue;
+    // „Arată zonele” îl prinde și pe el
+    if (S.scan) for (const sc of [hunting() ? ME.scan : 0, ...[...peers.values()].filter(hunts).map(x => x.sc)]) if (sc && now() - sc < 10000 && !p.e.some(x => x.k === 'r' && x.u > now())) standRing(p, q, 'r', 100, sc + 10000, sc);
+    // la fel și marginea zonei care se micșorează: un minut răgaz, apoi 15 secunde din fiecare minut
+    if (G.shrinkStep(S, now()) >= 0 && !G.inZone(q.p, zoneNow())) { q.out = q.out || now(); const n = Math.floor((now() - q.out) / 60000), st = q.out + n * 60000; if (n > 0 && now() - st < 15000) standRing(p, q, 'o', 120, st + 15000, n); } else q.out = 0;
+  }
+}
+const hidePos = id => (peers.get(id) || {}).g || (vault[id] || {}).p;
 function current() { // ținta activă: cea aleasă sau cea mai apropiată
   const f = foundIds();
   const c = Object.keys(radar).filter(i => !f.has(i) && peers.has(i) && peers.get(i).r === 'h');
@@ -436,7 +464,7 @@ function go(c, state, asSolo) {
   goneAt = 0; grace = Date.now() + 15000; startGps(); keepAwake(); startCompass(); render(); if (!solo) drawQR();
 }
 function readName() { ME.name = $('name').value.trim().slice(0, 18); if (!ME.name) { $('homeErr').textContent = 'Scrie întâi un nume.'; $('name').focus(); return false; } $('homeErr').textContent = ''; store.set('name', ME.name); return true; }
-function fresher() { ME.found = null; ME.lock = null; ME.joined = 0; ME.role = 's'; ME.asg = null; ME.ev = []; ME.cd = {}; ME.scan = 0; ME.bait = 0; ME.pic = null; bait = null; pics.clear(); tracks.clear(); moving = false; outAt = outShown = 0; still = null; shk = null; guard = ''; scans = {}; trail = []; for (const k in radar) delete radar[k]; }
+function fresher() { for (const k in vault) delete vault[k]; ME.found = null; ME.lock = null; ME.joined = 0; ME.role = 's'; ME.asg = null; ME.ev = []; ME.cd = {}; ME.scan = 0; ME.bait = 0; ME.pic = null; bait = null; pics.clear(); tracks.clear(); moving = false; outAt = outShown = 0; still = null; shk = null; guard = ''; scans = {}; trail = []; for (const k in radar) delete radar[k]; }
 $('create').onclick = () => { if (!readName()) return; fresher(); if (DEMO) return startSolo(); go(G.newCode(), defaults()); save(); };
 $('joinf').onsubmit = e => { e.preventDefault(); const c = G.cleanCode($('code').value); if (!readName()) return; if (DEMO) { $('homeErr').textContent = 'Aici e demonstrația, cu GPS simulat. Camerele merg pe site-ul urcat.'; return; } if (c.length !== 6) { $('homeErr').textContent = 'Codul are 6 caractere.'; return; } fresher(); go(c, null); };
 function startSolo() { const d = defaults(); d.hide = 1; if (DEMO) { sim.start(); d.zone = { c: sim.p, r: 1500 }; d.diff = 1; } go('SOLO', d, true); }
@@ -492,6 +520,7 @@ function giveRoles(r) { const a = { n: ((S.asg && S.asg.n) || 0) + 1, r }; ME.as
 function newRound() {
   hunter.l = null; lastSaid = null; ME.ev = []; ME.cd = {}; ME.scan = 0; ME.bait = 0; ME.pic = null; bait = null; pics.clear(); tracks.clear(); rpStop(); rp.t = null; moving = false; outAt = outShown = 0; still = null; shk = null; guard = ''; scans = {}; seen.clear(); focus = null; placing = false; offN = 0;
   picks = null; ME.found = null; ME.lock = null; trail = []; target = near = claim = null; declined = {}; lastPhase = '';
+  for (const k in vault) delete vault[k];
   for (const k in radar) delete radar[k]; for (const p of peers.values()) { p.f = p.dd = p.g = null; p.e = []; }
   follow = true; map && map.set('trail', []);
 }
@@ -595,7 +624,7 @@ function sheet(title, items) {
 const giveHost = p => ask(p.n + ' devine gazda camerei?', 'Da', 'Nu', () => { if (isHost() && peers.has(p.id)) { setState({ host: p.id }); toast(p.n + ' e gazda acum.'); } });
 $('players').onclick = e => {
   const b = e.target.closest('.rb'), p = b && peers.get(b.dataset.i); if (!p || !isHost()) return;
-  sheet(p.n, [...(p.v < 10 && alive(p) ? [['Trimite-i linkul de actualizare', sendInst]] : []), [p.r === 'h' ? 'Pune-l să caute' : 'Pune-l să se ascundă', () => setState({ asg: giveRoles({ [p.id]: p.r === 'h' ? 's' : 'h' }) })], ['Fă-l gazdă', () => giveHost(p)],
+  sheet(p.n, [...(p.v < 11 && alive(p) ? [['Trimite-i linkul de actualizare', sendInst]] : []), [p.r === 'h' ? 'Pune-l să caute' : 'Pune-l să se ascundă', () => setState({ asg: giveRoles({ [p.id]: p.r === 'h' ? 's' : 'h' }) })], ['Fă-l gazdă', () => giveHost(p)],
     ['Scoate-l din cameră', () => ask('Îl scoți pe ' + p.n + ' din cameră?', 'Îl scot', 'Nu', () => { peers.delete(p.id); setState({ out: { ...S.out, [p.id]: now() } }); dropOut(p.id); })]]);
 };
 $('hostRow').onclick = () => { $('odlg').close(); if (!isHost()) return toast('Doar gazda poate da rolul mai departe.'); const h = heirs(); if (!h.length) return toast('Nu mai e nimeni în cameră.'); sheet('Cui dai rolul de gazdă?', h.map(p => [p.n + (alive(p) ? '' : ', în așteptare'), () => giveHost(p)])); };
@@ -718,7 +747,7 @@ const allTracks = () => { const o = [...tracks]; if (trail.length > 1 && S.hideE
 const endT = () => Math.max(1, (Math.min(S.ended || S.seekEnd, S.seekEnd) - S.hideEnd) / 1000);
 function drawEnd() {
   if (!emap) emap = new FMap('endmap', { center: gps.pos }); emap.resize();
-  const pp = allTracks().flatMap(([, l]) => l.map(x => x.p)); for (const h of hiders()) { const q = h.id === ME.id ? ME.lock || gps.pos : (peers.get(h.id) || {}).g; if (q) pp.push(q); }
+  const pp = allTracks().flatMap(([, l]) => l.map(x => x.p)); for (const h of hiders()) { const q = h.id === ME.id ? ME.lock || gps.pos : hidePos(h.id); if (q) pp.push(q); }
   if (tracks.size + (trail.length > 1) && pp.length > 2) emap.fit(pp, 46, 0, 16.5); else emap.fitZone(S.zone, 14); drawReplay();
 }
 function drawReplay() {
@@ -733,7 +762,7 @@ function drawReplay() {
     feats.push(FMap.feat({ type: 'LineString', coordinates: line }, { c: colorOf(id) })); put('s.' + id, p, G.bearing(from.p, b ? b.p : a.p), nameOf(id));
   }
   emap.set('trail', feats);
-  for (const h of hiders()) { const me = h.id === ME.id, q = me ? ME.lock || gps.pos : (peers.get(h.id) || {}).g, f = (S.fnd || {})[h.id]; if (q) put('h.' + h.id, q, 0, h.n + (f && (f.at - S.hideEnd) / 1000 <= T ? ', găsit' : ', ascuns')); }
+  for (const h of hiders()) { const me = h.id === ME.id, q = me ? ME.lock || gps.pos : hidePos(h.id), f = (S.fnd || {})[h.id]; if (q) put('h.' + h.id, q, 0, h.n + (f && (f.at - S.hideEnd) / 1000 <= T ? ', găsit' : ', ascuns')); }
   emap.keep(ids);
 }
 function rpStop() { clearInterval(rp.iv); rp.iv = 0; }
@@ -790,6 +819,7 @@ const kept = () => { const r = store.get('room'); return r && r.code && validSta
 function rejoin(r) {
   fresher(); Object.assign(ME, { role: r.role === 'h' ? 'h' : 's', found: r.found || (r.S.fnd || {})[ME.id] || null, joined: r.joined, lock: r.lock, asg: r.asg == null ? null : r.asg, cd: r.cd || {}, scan: r.scan || 0, bait: r.bait || 0 });
   const tr = store.get('trail'); if (tr && r.S.start && tr.k === r.S.start && Array.isArray(tr.t)) trail = tr.t.filter(x => x && G.isPt(x.p) && x.t);
+  for (const k in r.vault || {}) { const q = r.vault[k]; if (q && G.isPt(q.p) && q.rd === r.S.round) vault[k] = { p: q.p, a: +q.a || 10, rd: q.rd, at: 0 }; }
   go(r.code, r.S); lastPhase = ph(); if (lastPhase === 'done') setTimeout(sendTrack, 4000);
   for (const p of r.peers || []) if (p.id !== ME.id && !peers.has(p.id)) peers.set(p.id, { ...p, at: r.at - 60000, e: [], a: null, g: null, dd: null, f: null, w: 1, v: 5 });
   render();
@@ -803,7 +833,7 @@ function lobby(f) {
   if (S && isHost() && !S.zone && gps.pos && fresh() && gps.acc < 60) return setState({ zone: { c: gps.pos.map(x => +x.toFixed(6)), r: 2000 } });
   $('codeBig').textContent = code; $('invite').hidden = solo; seg('role', ME.role);
   const h = isHost(), li = (p, me) => {
-    const gp = me ? (gps.pos && fresh() ? Math.round(gps.acc) : null) : p.a, off = !me && !alive(p), old = !me && p.id !== 'bot' && p.v < 10 && !off;
+    const gp = me ? (gps.pos && fresh() ? Math.round(gps.acc) : null) : p.a, off = !me && !alive(p), old = !me && p.id !== 'bot' && p.v < 11 && !off;
     return `<li>${plate(colorOf(p.id), p.n)}<small>${p.r === 'h' ? 'Se ascunde' : 'Caută'}${me ? ', tu' : ''}${S && S.host === p.id ? ', gazdă' : ''}${old ? ', versiune veche: să actualizeze' : ''}</small>${!me && h && !solo ? `<button class="rb" data-i="${esc(p.id)}">Opțiuni</button>` : ''}<span class="r ${off || gp == null || gp > 40 ? 'bad' : ''}">${off ? 'În așteptare' : gp == null ? 'Fără GPS' : 'GPS ±' + gp + ' m'}</span></li>`;
   };
   const ps = [...peers.values()].sort((a, b) => a.j - b.j); morph($('players'), li({ id: ME.id, n: ME.name, r: ME.role }, true) + ps.map(p => li(p)).join(''));
@@ -903,7 +933,7 @@ setInterval(() => {
   const f = S ? ph() : 'join', gap = f === 'seeking' ? (hunting() ? 1200 : dirty ? 700 : 2000) : 2500;
   if (Date.now() - lastSend >= gap || !S) { if (!S) { if (Date.now() - lastSend < 1500) return; lastSend = Date.now(); } pulseSend(); }
 }, 250);
-setInterval(() => { if (!net) return; if (S && ME.role === 'h' && ph() === 'done' && !ME.lock && gps.pos) ME.lock = gps.pos; if (Date.now() - saveT > 5000) save(); render(); drawMap(); }, 500);
+setInterval(() => { if (!net) return; if (S && ME.role === 'h' && ph() === 'done' && !ME.lock && gps.pos) ME.lock = gps.pos; if (Date.now() - saveT > 5000) save(); standIn(); render(); drawMap(); }, 500);
 
 // ---------- pornire ----------
 $('name').value = ME.name; if (location.hash) $('code').value = G.cleanCode(decodeURIComponent(location.hash.slice(1)));

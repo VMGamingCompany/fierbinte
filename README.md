@@ -1,4 +1,4 @@
-# Fierbinte 1.7.1
+# Fierbinte 1.8
 
 **Joc creat de Vlad Medrea. © 2026 Vlad Medrea. Toate drepturile rezervate.**
 Codul e public doar ca să poată fi găzduit jocul. Nu este open source: condițiile sunt în [LICENSE](LICENSE).
@@ -26,6 +26,7 @@ Adaugă `?demo` la adresă pentru varianta cu GPS simulat.
 ## De știut
 - Serverele de mesaje din `config.js` sunt publice și gratuite, fără garanție. Mesajele sunt criptate cu o cheie făcută din codul camerei, deci nu da codul altcuiva decât jucătorilor.
 - Pagina trebuie să rămână deschisă, cu ecranul aprins. Un site nu primește GPS în fundal.
+- Locul celui ascuns ajunge criptat și pe telefoanele căutătorilor, ca radarul să meargă și cât el e plecat din joc. Jocul nu îl arată, dar cineva priceput l-ar putea scoate din propriul telefon.
 
 ## Aplicația Android
 - `fierbinte.apk` stă lângă pagină; pe telefoanele Android apare butonul „Descarcă aplicația Android”.
