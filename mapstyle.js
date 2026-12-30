@@ -1,3 +1,4 @@
+/*! Fierbinte, joc creat de Vlad Medrea. © 2026 Vlad Medrea. Toate drepturile rezervate. Condițiile sunt în LICENSE. */
 // Harta cu străzi, de zi și de noapte: date OpenStreetMap prin OpenFreeMap (vectorială, deci clară la orice zoom).
 window.mapStyle = (tiles, night) => {
   const pal = night

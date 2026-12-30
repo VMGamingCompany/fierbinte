@@ -1,6 +1,7 @@
+/*! Fierbinte, joc creat de Vlad Medrea. © 2026 Vlad Medrea. Toate drepturile rezervate. Condițiile sunt în LICENSE. */
 // Ține aplicația pe telefon, ca să pornească și cu semnal slab. Pagina vine din rețea, restul din copia salvată.
-const C = 'fierbinte-14';
-const F = ['./', 'style.css?v=12', 'config.js?v=12', 'game.js?v=12', 'net.js?v=12', 'map.js?v=12', 'app.js?v=12', 'mapstyle.js?v=12', 'img/oras.jpg', 'vendor/maplibre-gl.css', 'vendor/maplibre-gl.js', 'vendor/mqtt.min.js', 'vendor/qrcode.js', 'fonts/overpass-latin-ext-wght-normal.woff2', 'fonts/overpass-latin-wght-normal.woff2'];
+const C = 'fierbinte-15';
+const F = ['./', 'style.css?v=13', 'config.js?v=13', 'game.js?v=13', 'net.js?v=13', 'map.js?v=13', 'app.js?v=13', 'mapstyle.js?v=13', 'img/oras.jpg', 'vendor/maplibre-gl.css', 'vendor/maplibre-gl.js', 'vendor/mqtt.min.js', 'vendor/qrcode.js', 'fonts/overpass-latin-ext-wght-normal.woff2', 'fonts/overpass-latin-wght-normal.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(F.map(f => new Request(f, { cache: 'no-cache' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

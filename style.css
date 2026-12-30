@@ -1,3 +1,4 @@
+/*! Fierbinte, joc creat de Vlad Medrea. © 2026 Vlad Medrea. Toate drepturile rezervate. Condițiile sunt în LICENSE. */
 /* Aspectul pornește din trafic: litere de indicator rutier, plăcuțe de înmatriculare, butoane ca panourile de pe autostradă. */
 @font-face{font-family:Overpass;src:url(fonts/overpass-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2212}
 @font-face{font-family:Overpass;src:url(fonts/overpass-latin-ext-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F}
@@ -190,3 +191,5 @@ body[data-screen=play] #toast{bottom:auto;top:calc(50% + 20px)}
 /* versiune nouă și instalare */
 .upd{border-left:9px solid var(--sign);background:var(--alt);border-radius:4px;padding:14px 14px 14px 16px;display:grid;gap:12px}.upd p{font-weight:600}
 #inst .seg{margin-top:10px}#inst .seg button{font-size:15px;padding:8px 2px 6px}#apk{width:100%;margin:16px 0 4px;text-decoration:none}.os ol{margin-top:18px!important}.os .note{margin-top:14px}#instShare{width:100%;margin-top:26px}
+
+.autor{margin-top:22px!important;color:var(--soft);font-size:15px;text-align:center}.autor b{color:var(--ink)}

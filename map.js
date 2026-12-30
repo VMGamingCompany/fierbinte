@@ -1,3 +1,4 @@
+/*! Fierbinte, joc creat de Vlad Medrea. © 2026 Vlad Medrea. Toate drepturile rezervate. Condițiile sunt în LICENSE. */
 // Harta: un strat subțire peste MapLibre. Se rotește, ține minte ce are de desenat și revine singură după schimbarea temei.
 (function () {
   const CFG = window.FIERBINTE, ll = p => [p[1], p[0]], EMPTY = { type: 'FeatureCollection', features: [] };

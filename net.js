@@ -1,3 +1,4 @@
+/*! Fierbinte, joc creat de Vlad Medrea. © 2026 Vlad Medrea. Toate drepturile rezervate. Condițiile sunt în LICENSE. */
 // Legătura dintre telefoane. Mesajele sunt criptate pe telefon cu o cheie făcută din codul camerei,
 // deci serverul public vede doar date de neînțeles. Nimic nu e păstrat pe server.
 (function () {

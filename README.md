@@ -1,4 +1,7 @@
-# Fierbinte 1.7
+# Fierbinte 1.7.1
+
+**Joc creat de Vlad Medrea. © 2026 Vlad Medrea. Toate drepturile rezervate.**
+Codul e public doar ca să poată fi găzduit jocul. Nu este open source: condițiile sunt în [LICENSE](LICENSE).
 
 Site static: nu are nevoie de server, bază de date sau build.
 

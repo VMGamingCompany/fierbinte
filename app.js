@@ -1,3 +1,4 @@
+/*! Fierbinte, joc creat de Vlad Medrea. © 2026 Vlad Medrea. Toate drepturile rezervate. Condițiile sunt în LICENSE. */
 // Interfața și mersul jocului.
 {
 const $ = i => document.getElementById(i), $$ = q => [...document.querySelectorAll(q)];
@@ -880,7 +881,7 @@ function done() {
   $('winner').textContent = un.length ? (un.length === 1 ? un[0].n + ' a scăpat' : 'Cei ascunși câștigă') : 'Căutătorii câștigă';
   $('winSub').textContent = un.length ? `Mașini găsite: ${fd.length} din ${hs.length}.` : fd.length ? 'Ultima mașină a fost găsită după ' + G.fmtT(fd[fd.length - 1].f.at - S.hideEnd) + '.' : '';
   const rh = [...fd, ...un].map(h => `<li>${plate(colorOf(h.id), h.n)}<small>${h.f ? 'găsit de ' + esc(h.f.by) : 'negăsit'}</small><span class="r">${h.f ? G.fmtT(h.f.at - S.hideEnd) : 'a scăpat'}</span></li>`).join(''); morph($('results'), rh);
-  $('copyRes').onclick = () => shareText('Fierbinte', `Fierbinte: ${$('winner').textContent}. ` + hs.map(h => h.n + (h.f ? ' găsit în ' + G.fmtT(h.f.at - S.hideEnd) : ' a scăpat')).join(', ') + '.');
+  $('copyRes').onclick = () => shareText('Fierbinte', `Fierbinte: ${$('winner').textContent}. ` + hs.map(h => h.n + (h.f ? ' găsit în ' + G.fmtT(h.f.at - S.hideEnd) : ' a scăpat')).join(', ') + '. Joc creat de Vlad Medrea.');
   $('next').hidden = $('again').hidden = $('tolobby').hidden = !isHost(); if (isHost()) drawPicks(fd[0] && fd[0].id); else $('againTxt').textContent = hostGone() ? 'Gazda lipsește. O poți înlocui.' : 'Gazda alege cine caută și pornește runda următoare.'; $('take2').hidden = !hostGone();
   const k = S.round + [...peers.values()].map(p => p.id + p.g).join() + tracks.size + !!S.ended; if (k !== drawnEnd) { drawnEnd = k; if (!rp.iv) drawEnd(); }
   board('board'); finish();

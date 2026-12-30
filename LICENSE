@@ -1,0 +1,46 @@
+FIERBINTE
+Copyright (c) 2026 Vlad Medrea. Toate drepturile rezervate. All rights reserved.
+Sursa oficială / official source: https://github.com/VMGamingCompany/fierbinte
+
+
+ROMÂNĂ
+
+Acest joc nu este open source. Codul este public numai pentru ca jocul să poată fi găzduit.
+
+Ai voie:
+- să joci jocul de pe site-ul oficial și să instalezi aplicația oficială, gratuit, în scop personal;
+- să trimiți altora linkul oficial.
+
+Fără acordul scris al lui Vlad Medrea nu ai voie:
+- să copiezi, să modifici sau să distribui codul, textele, grafica ori aplicația, întregi sau în parte;
+- să publici jocul, sau o variantă a lui, pe alt site ori într-un magazin de aplicații;
+- să vinzi jocul sau să câștigi bani din el;
+- să ștergi ori să schimbi numele autorului și aceste mențiuni.
+
+Rămân valabile drepturile pe care legea le dă oricui și cele acordate altor utilizatori GitHub
+prin termenii GitHub (vizualizare și fork în cadrul GitHub).
+
+Jocul este oferit așa cum este, fără garanții, în limitele permise de lege. Fiecare jucător
+răspunde de felul în care conduce și respectă regulile de circulație.
+
+
+ENGLISH
+
+This game is not open source. The code is public only so that the game can be hosted.
+You may play the official version for personal use and share the official link. Without prior
+written permission from Vlad Medrea you may not copy, modify, distribute, republish, sell or
+otherwise exploit the code, texts, graphics or app, in whole or in part, or remove or alter
+the author's name and these notices. Rights granted by law, and to other GitHub users by the
+GitHub Terms of Service (viewing and forking within GitHub), are not affected.
+Provided "as is", without warranty, to the extent permitted by law.
+
+
+COMPONENTE ALE ALTOR AUTORI / THIRD-PARTY COMPONENTS
+
+Condițiile de mai sus nu se aplică acestor componente. Fiecare rămâne sub licența ei:
+- MapLibre GL JS (BSD 3-Clause)
+- MQTT.js (MIT)
+- QR Code Generator for JavaScript, Kazuhiko Arase (MIT)
+- Overpass (SIL Open Font License 1.1)
+- Lucide (ISC)
+- date de hartă și imaginea orașului: © OpenStreetMap contributors (ODbL), https://www.openstreetmap.org/copyright

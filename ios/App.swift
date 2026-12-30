@@ -1,3 +1,4 @@
+// Fierbinte, joc creat de Vlad Medrea. © 2026 Vlad Medrea. Toate drepturile rezervate. Condițiile sunt în LICENSE.
 import UIKit
 import WebKit
 import CoreLocation

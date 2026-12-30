@@ -1,3 +1,4 @@
+/*! Fierbinte, joc creat de Vlad Medrea. © 2026 Vlad Medrea. Toate drepturile rezervate. Condițiile sunt în LICENSE. */
 // Logica pură a jocului: distanțe, filtru GPS, trepte de temperatură, faze. Fără DOM, ca să poată fi testată.
 (function (root) {
   const R = 6371008.8, rad = Math.PI / 180;
